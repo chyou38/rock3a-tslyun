@@ -208,7 +208,7 @@ SOCK_TIMEOUT = 30               # 单连接读写超时秒数, 防慢连接长�
 # 升级方式: 从 GitHub 仓库拉 version.json (清单) 比对版本号, 再下 sentry-viewer.py 覆盖本机文件并重启。
 # 国内直连 raw.githubusercontent 常被 RST/TLS 干扰; 下面几个镜像逐个实测,
 # 全部并发竞速, 任一可用即可; fastly 在 gcore 缓存旧清单时仍能取到新版本。
-APP_VERSION = "3.2.65"
+APP_VERSION = "3.2.66"
 OTA_REPO = os.environ.get("TSF_OTA_REPO", "chyou38/rock3a-tslyun")
 # 发布渠道: stable=main (稳定版), beta=beta 分支 (测试版)。网页可在「自动更新」下切换。
 OTA_CHANNELS = {"stable": "main", "beta": "beta"}
@@ -3009,6 +3009,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <div class="hint">哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。</div>
     <label class="nrow"><span>启用推送</span><input type="checkbox" id="nt-en"></label>
     <label class="nrow"><span>也推手动保存</span><input type="checkbox" id="nt-saved"></label>
+    <label class="nrow"><span>登录提醒（飞书需开启推送，APP 需开启 APP 通知）</span><input type="checkbox" id="nt-login"></label>
     <select class="ninput" id="nt-mode">
       <option value="dm">私聊推送 — 只有我本人能看到</option>
       <option value="group">群机器人 — 群里所有人都能看到</option>
@@ -8823,6 +8824,7 @@ async function ntLoad() {
     const j = await (await fetch('/api/notify', { cache: 'no-store' })).json();
     document.getElementById('nt-en').checked = !!j.enabled;
     document.getElementById('nt-saved').checked = !!j.saved;
+    document.getElementById('nt-login').checked = j.login_notify !== false;
     document.getElementById('nt-mode').value = j.mode || 'dm';
     document.getElementById('nt-media').value = j.media || 'thumb';
     document.getElementById('nt-quality').value = j.quality || '480p';
@@ -8863,6 +8865,7 @@ async function ntSave() {
   const body = {
     enabled: document.getElementById('nt-en').checked,
     saved: document.getElementById('nt-saved').checked,
+    login_notify: document.getElementById('nt-login').checked,
     mode: document.getElementById('nt-mode').value,
     media: document.getElementById('nt-media').value,
     quality: document.getElementById('nt-quality').value,
@@ -15975,6 +15978,8 @@ _NC_DEFAULT = {
     "watch_svc": False, "watch_mem": True, "watch_mpp": True, "watch_lun": True, "watch_oom": True,
     # APP 通知: 独立于飞书的待取队列, 给 WebToApp/PWA 轮询
     "app_enabled": False, "app_token": "", "app_ws_open": False,
+    # 登录提醒: 网页登录成功后同时写 APP 队列; 飞书沿用上面的推送通道
+    "login_notify": True,
 }
 # 给 tsf-watch.sh 用的极简开关文件: 纯 KEY=0/1, shell 直接 source, 零解析开销
 WATCH_FLAGS_FILE = os.environ.get("TSF_WATCH_FLAGS", os.path.join(RUNTIME_DIR, "watch-flags.conf"))
@@ -17168,6 +17173,101 @@ def _appq_append(kind, title, body, url="", key="", cat="", name=""):
     return True
 
 
+# ---------- 登录提醒: 网页登录成功 → 飞书 + APP ----------
+def _login_notice_ip(ip):
+    """来源 IP 只用于展示, 去掉控制字符并截断。"""
+    s = re.sub(r"[\x00-\x20\x7f]", "", str(ip or ""))
+    return s[:64] or "未知"
+
+
+def _login_notice_ua(ua):
+    """把 UA 归成手机能看懂的一行; 不把整段 UA 塞进通知。"""
+    raw = re.sub(r"\s+", " ", str(ua or "")).strip()
+    if not raw:
+        return "未知设备"
+    labels = []
+    for token, label in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"),
+                         ("Windows", "Windows"), ("Macintosh", "macOS"), ("Linux", "Linux")):
+        if token.lower() in raw.lower():
+            labels.append(label)
+            break
+    for token, label in (("EdgiOS", "Edge"), ("Edg/", "Edge"), ("CriOS", "Chrome"),
+                         ("Chrome/", "Chrome"), ("FxiOS", "Firefox"), ("Firefox/", "Firefox"),
+                         ("Safari/", "Safari"), ("curl/", "curl")):
+        if token.lower() in raw.lower():
+            labels.append(label)
+            break
+    return " · ".join(labels) or raw[:120]
+
+
+def _feishu_login_card(when, ip, ua, method):
+    """登录提醒卡片; 不携带任何密码、令牌或接口地址。"""
+    fields = [("账号", AUTH_USER), ("时间", when), ("来源 IP", ip),
+              ("设备", ua), ("方式", method)]
+    els = [{"tag": "div", "fields": [
+        {"is_short": True, "text": {"tag": "lark_md", "content": "**%s**\n%s" % (k, v)}}
+        for k, v in fields]}]
+    link = str(notify_conf().get("public_url") or "").rstrip("/")
+    if link:
+        els.append({"tag": "action", "actions": [
+            {"tag": "button", "text": {"tag": "plain_text", "content": "打开 TSL哨兵云"},
+             "url": link + "/", "type": "primary"}]})
+    els.append({"tag": "note", "elements": [
+        {"tag": "plain_text", "content": "如非本人操作，请立即修改登录密码。"}]})
+    return {"config": {"wide_screen": True},
+            "header": {"template": "blue",
+                       "title": {"tag": "plain_text", "content": "🔐 TSL哨兵云登录提醒"}},
+            "elements": els}
+
+
+def _login_notice_send(ip="", ua="", method="网页登录"):
+    """写 APP 队列并推飞书; 所有失败只记日志, 绝不影响登录。"""
+    try:
+        conf = notify_conf()
+        if not bool(conf.get("login_notify", True)):
+            return False
+        ip = _login_notice_ip(ip)
+        ua_b = _login_notice_ua(ua)
+        when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        link = str(conf.get("public_url") or "").rstrip("/")
+        body = "账号 %s\n时间 %s\nIP %s\n设备 %s\n方式 %s" % (AUTH_USER, when, ip, ua_b, method)
+        key = "login/%s/%d" % (hashlib.md5(ip.encode()).hexdigest()[:10],
+                               int(time.time() // 30))
+        app_ok = _appq_append("login", "🔐 TSL哨兵云登录提醒", body,
+                              (link + "/") if link else "", key)
+        feishu_ok = False
+        if conf.get("enabled"):
+            card = _feishu_login_card(when, ip, ua_b, method)
+            hook = str(conf.get("webhook") or "").strip()
+            if _dm_ready(conf) and (conf.get("mode") != "group" or not hook):
+                _feishu_send_dm(conf, card)
+                feishu_ok = True
+            elif hook:
+                j = _post_json(hook, {"msg_type": "interactive", "card": card})
+                code = j.get("code", j.get("StatusCode", -1))
+                if code not in (0, None):
+                    raise RuntimeError("%s (code=%s)"
+                                       % (j.get("msg") or j.get("StatusMessage") or "发送失败", code))
+                feishu_ok = True
+        print("[LOGIN-NOTIFY] ip=%s app=%s feishu=%s"
+              % (ip, "yes" if app_ok else "no", "yes" if feishu_ok else "no"), flush=True)
+        return bool(app_ok or feishu_ok)
+    except Exception as ex:
+        print("[LOGIN-NOTIFY] failed: %s" % str(ex)[:180], flush=True)
+        return False
+
+
+def login_notice_async(ip="", ua="", method="网页登录"):
+    """登录响应先返回, 推送放后台线程, 飞书网络慢也不拖登录。"""
+    try:
+        if not bool(notify_conf().get("login_notify", True)):
+            return
+        threading.Thread(target=_login_notice_send, args=(ip, ua, method),
+                         name="tsf-login-notice", daemon=True).start()
+    except Exception as ex:
+        print("[LOGIN-NOTIFY] start failed: %s" % str(ex)[:160], flush=True)
+
+
 def _app_event_payload(cat, name):
     """从 event.json 拼 APP 通知标题/正文/深链; 不依赖飞书是否启用。"""
     meta = {}
@@ -17734,6 +17834,7 @@ def notify_status():
         "app_pending": app_stats.get("pending", 0),
         "app_latest": app_stats.get("latest", 0),
         "app_last": app_stats.get("last", {}),
+        "login_notify": bool(conf.get("login_notify", True)),
     }
 
 
@@ -20707,6 +20808,20 @@ class Handler(BaseHTTPRequestHandler):
             html = html.replace('<html lang="zh">', '<html lang="%s">' % lang)
         self._send(code, html.encode())
 
+    def _client_ip(self):
+        """反代/Cloudflare 后面取真实来源 IP; 直连时用 socket 地址。"""
+        for k in ("CF-Connecting-IP", "X-Real-IP"):
+            v = (self.headers.get(k) or "").strip()
+            if v:
+                return v
+        v = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        if v:
+            return v
+        return self.client_address[0] if self.client_address else ""
+
+    def _login_notify(self, method="网页登录"):
+        login_notice_async(self._client_ip(), self.headers.get("User-Agent") or "", method)
+
     def _do_login(self):
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
         try:
@@ -20722,6 +20837,7 @@ class Handler(BaseHTTPRequestHandler):
             fail_check(ip, False)
             with FAIL_LOCK:
                 FAILS.pop(ip, None)
+            self._login_notify("网页登录")
             exp = int(time.time()) + AUTH_TTL
             self.send_response(302)
             self.send_header("Location", nxt)
@@ -22766,7 +22882,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             patch = {}
             for k in ("enabled", "saved", "watch_svc", "watch_mem", "watch_mpp",
-                      "watch_lun", "watch_oom", "app_enabled", "app_ws_open"):
+                      "watch_lun", "watch_oom", "app_enabled", "app_ws_open", "login_notify"):
                 if k in body:
                     patch[k] = bool(body.get(k))
             for k in ("mode", "media", "quality", "webhook", "app_id", "receive_id",

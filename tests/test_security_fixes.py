@@ -136,6 +136,46 @@ class LoginNextTests(unittest.TestCase):
         self.assertEqual(viewer.Handler._safe_next(None, "/a?b=1"), "/a?b=1")
 
 
+class LoginNoticeTests(unittest.TestCase):
+    def _conf(self, td, **kw):
+        path = Path(td) / "notify.json"
+        base = {"enabled": True, "app_enabled": True, "app_token": "tok",
+                "app_id": "cli_test", "app_secret": "secret", "receive_id": "ou_test",
+                "login_notify": True, "public_url": "https://example.test"}
+        base.update(kw)
+        path.write_text(json.dumps(base, ensure_ascii=False))
+        return str(path)
+
+    def test_default_is_enabled(self):
+        with patch.object(viewer, "NOTIFY_CONF", "/nonexistent/notify.json"):
+            self.assertTrue(viewer.notify_conf()["login_notify"])
+
+    def test_login_writes_app_queue_and_feishu_card(self):
+        with tempfile.TemporaryDirectory() as td:
+            conf = self._conf(td)
+            q = Path(td) / "app-notifications.json"
+            with patch.object(viewer, "NOTIFY_CONF", conf), \
+                    patch.object(viewer, "APP_QUEUE_FILE", str(q)), \
+                    patch.object(viewer, "_feishu_send_dm", return_value=True) as dm:
+                self.assertTrue(viewer._login_notice_send("1.2.3.4", "Mozilla/5.0 (iPhone)"))
+                dm.assert_called_once()
+            events = json.loads(q.read_text())["events"]
+            self.assertEqual(events[0]["kind"], "login")
+            self.assertEqual(events[0]["title"], "🔐 TSL哨兵云登录提醒")
+            self.assertIn("1.2.3.4", events[0]["body"])
+
+    def test_disabled_skips_both_channels(self):
+        with tempfile.TemporaryDirectory() as td:
+            conf = self._conf(td, login_notify=False)
+            q = Path(td) / "app-notifications.json"
+            with patch.object(viewer, "NOTIFY_CONF", conf), \
+                    patch.object(viewer, "APP_QUEUE_FILE", str(q)), \
+                    patch.object(viewer, "_feishu_send_dm", return_value=True) as dm:
+                self.assertFalse(viewer._login_notice_send("1.2.3.4", "Mozilla/5.0 (iPhone)"))
+                dm.assert_not_called()
+            self.assertFalse(q.exists())
+
+
 class ExportJobIdTests(unittest.TestCase):
     def test_traversal_chars_removed(self):
         jid = viewer._job_component("../../etc/passwd")
