@@ -35,6 +35,25 @@ class OtaManifestTrustTests(unittest.TestCase):
         ok, why = viewer._ota_manifest_trust(raw)
         self.assertTrue(ok, why)
 
+    def test_other_series_manifest_rejected(self):
+        # 3A 与 SY910 分仓后, 镜像里残留的另一机型清单必须被拦掉
+        raw = (Path(__file__).resolve().parents[1] / "version.json").read_bytes()
+        j = json.loads(raw)
+        j["series"] = "sy910"
+        with patch.object(viewer, "_ota_verify_sig", return_value=True):
+            ok, why = viewer._ota_manifest_trust(json.dumps(j, ensure_ascii=False).encode())
+        self.assertFalse(ok)
+        self.assertIn("其它机型", why)
+
+    def test_missing_series_not_update_source(self):
+        # 分仓前的老清单没有 series, 不能再当作"最新版"来源
+        raw = json.dumps({"version": "9.9.9", "notes": ["legacy"]}).encode()
+        with patch.object(viewer, "_ota_verify_sig", return_value=True):
+            ok, why = viewer._ota_manifest_trust(
+                json.dumps({"version": "9.9.9", "sig": "x" * 88}).encode())
+        self.assertFalse(ok)
+        self.assertIn("机型标识", why)
+
     def test_tampered_signed_manifest_rejected(self):
         raw = (Path(__file__).resolve().parents[1] / "version.json").read_bytes()
         j = json.loads(raw)
