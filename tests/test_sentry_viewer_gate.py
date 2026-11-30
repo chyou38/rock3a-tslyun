@@ -95,12 +95,12 @@ class UsbConnectGateTests(unittest.TestCase):
     def test_unknown_blocks(self):
         ok, msg = self.gate({"driving": None})
         self.assertFalse(ok)
-        self.assertIn("无法判定", msg)
+        self.assertIn("不足以判断车辆状态", msg)
 
     def test_recheck_timeout_blocks(self):
         ok, msg = self.gate(None)
         self.assertFalse(ok)
-        self.assertIn("复检未完成", msg)
+        self.assertIn("还没完成车辆状态复检", msg)
 
     def test_lock_off_does_not_request_recheck(self):
         with patch.object(viewer, "drive_lock_on", return_value=False), \

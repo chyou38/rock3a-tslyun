@@ -26,6 +26,7 @@ import signal
 import http.client
 import ssl
 import secrets
+import ipaddress
 import zipfile
 import tempfile
 import sys
@@ -89,7 +90,7 @@ CATS = ["SentryClips", "SavedClips", "RecentClips"]
 LANG_NAMES = [("zh", "中文"), ("en", "English"), ("de", "Deutsch"), ("fr", "Français"),
               ("it", "Italiano"), ("es", "Español"), ("nl", "Nederlands"), ("ru", "Русский"),
               ("ja", "日本語"), ("ko", "한국어")]
-LANG_TABLE = {"de":{"品牌":"Marke","App ID — cli_ 开头":"App ID — beginnt mit cli_","App Secret (已保存则留空表示不修改)":"App Secret (leer lassen = unverändert)","‹ 返回":"‹ Zurück","⏳ 待写入车机U盘:":"⏳ Warten auf Schreiben auf den USB-Stick:","▶ 轻触开始同步播放":"▶ Tippen für synchrone Wiedergabe","⚙ 个性化":"⚙ Personalisieren","✅ 已写入:":"✅ Geschrieben:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"CSS-Skin-Datei oder Hintergrundbild hochladen (jpg/png/webp). Bilder im CSS über /skin-media/Dateiname einbinden.","下载":"Herunterladen","下载清晰度":"Download-Qualität","主题":"Design","也推手动保存":"Manuelle Speicherungen ebenfalls pushen","仅支持 wav/mp3":"Nur wav/mp3 unterstützt","仅限本人访问":"Nur für den Besitzer","今天":"Heute","位置":"Position","使用中":"Aktiv","侦测到物体移动":"Bewegung erkannt","侦测到碰撞/震动":"Aufprall/Erschütterung erkannt","保存失败":"Speichern fehlgeschlagen","保存设置":"Einstellungen speichern","修改密码":"Passwort ändern","全选":"Alle auswählen","全部":"Alle","全部日期":"Alle Daten","再输一次新密码":"Neues Passwort wiederholen","删除":"Löschen","刹车":"Bremse","刹车占比":"Bremsanteil","前视":"Vorne","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"Das Update lädt das neueste Programm von GitHub und mehreren Mirrors parallel, überschreibt lokale Dateien und startet den Dienst automatisch neu (ca. 5 s); Konfiguration, Aufnahmen und Anmeldedaten bleiben unberührt.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"Eine halbtransparente Zeile: Zeit/Position/Geschwindigkeit/Gang/Pedale/Bremse, verdeckt kaum","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Einzelauswahl lädt die Originaldatei direkt herunter (mit Wasserzeichen lokal komponiert); Mehrfachauswahl fügt ein Multi-View-Video zusammen. Download/ZIP-Export in der gewählten Qualität (beim ersten Mal Wartezeit durch Transkodierung).","原因":"Grund","原画":"Original","发送测试":"Test senden","叠加行车信息水印":"Fahrdaten-Wasserzeichen einblenden","右B柱":"B-Säule rechts","右前翼":"Kotflügel vorn rechts","右翼子板":"Kotflügel rechts","合成视频":"Video zusammenfügen","同步状态":"Sync-Status","后视":"Hinten","启用推送":"Push aktivieren","哨兵告警":"Sentry-Alarme","哨兵模式触发":"Sentry-Modus ausgelöst","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Bei Sentry-Auslösung werden Zeit/Position, Auslösegrund und Auslösebild an Feishu gepusht. Standardmäßig private Nachrichten über die eigene App (nur für dich sichtbar); alternativ Gruppen-Bot-webhook (für alle in der Gruppe sichtbar). Video-Push nur für private Nachrichten.","哨兵警觉":"Sentry-Wahrnehmung","回滚到上一版本":"Zur vorherigen Version zurückkehren","天":"Tage","实时同步中":"Live-Sync läuft","密码":"Passwort","尝试次数过多，请 5 分钟后再试":"Zu viele Versuche, bitte in 5 Minuten erneut versuchen","展开详细数据 ⌄":"Details ausklappen ⌄","左B柱":"B-Säule links","左前翼":"Kotflügel vorn links","左翼子板":"Kotflügel links","已保存":"Gespeichert","已删除":"Gelöscht","已加入队列, 归档同步时写入车机U盘":"In Warteschlange, wird bei der Archiv-Synchronisierung auf den Auto-USB-Stick geschrieben","已同步":"Synchronisiert","已是最新":"Aktuell","延迟推送":"Push-Verzögerung","当前密码":"Aktuelles Passwort","当前版本":"Aktuelle Version","恢复车机导出":"Auto-Zugriff wiederherstellen","手动保存":"Manuelle Speicherung","打包zip":"ZIP-Paket","按喇叭保存":"Hupen-Speicherung","换个日期或点「全部」查看本分类所有事件":"Anderes Datum wählen oder \"Alle\" tippen, um alle Ereignisse dieser Kategorie zu sehen","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Empfänger: deine open_id (beginnt mit ou_) oder Feishu-Login-E-Mail","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Push-Inhalt: Cover-Karte (Auslösebild + Infos, am schnellsten)","推送内容：触发摄像头视频（可回放）":"Push-Inhalt: Video der Auslösekamera (abspielbar)","摄像头":"Kamera","收起详细数据 ⌃":"Details einklappen ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"Nach der Änderung meldet sich dieses Gerät automatisch mit dem neuen Passwort neu an; Anmeldungen auf Handy/weiteren Geräten werden sofort ungültig.","敏感信息已明文显示，注意别外发":"Sensible Daten im Klartext, beim Weitergeben aufpassen","敏感信息已隐藏（截图安全）":"Sensible Daten verborgen (screenshot-sicher)","新密码 (至少 6 位)":"Neues Passwort (mindestens 6 Zeichen)","方向盘角度":"Lenkwinkel","日期":"Datum","时间":"Zeit","昨天":"Gestern","暂无归档视频":"Noch keine archivierten Videos","暂无皮肤, 使用默认外观":"Keine Skins, Standarddarstellung aktiv","最新版本":"Neueste Version","有新版本":"Neue Version verfügbar","未标注原因":"Kein Grund angegeben","未检查":"Nicht geprüft","条":"Clips","查看链接前缀 (可选): http://你的域名:端口":"Link-Präfix (optional): http://deine-domain:port","检查中…":"Prüfe…","检查更新":"Nach Updates suchen","正在上传…":"Wird hochgeladen…","正在下载并校验新版本…":"Neue Version wird heruntergeladen und geprüft…","正在合成多画面视频":"Multi-View-Video wird erstellt","活动ID":"Ereignis-ID","浅色":"Hell","管理车机U盘镜像；连接时临时断开车机读取，3 分钟无操作自动恢复。":"Auto-USB-Stick durchsuchen und verwalten (das von Tesla geschriebene Abbild). Beim Verbinden wird das Lesen durch das Auto einige Sekunden unterbrochen; nach 5 Minuten ohne Bedienung erfolgt die Wiederherstellung automatisch.","深色":"Dunkel","清空":"Leeren","点击行车记录仪图标":"Dashcam-Symbol angetippt","片段":"Clips","用户名":"Benutzername","用户名或密码不对":"Benutzername oder Passwort falsch","画面":"Ansichten","界面语言，保存在本机浏览器":"Sprache der Oberfläche, im Browser gespeichert","登录":"Anmelden","登录状态保留":"Anmeldung gemerkt für","盒子归档存储":"Box-Archivspeicher","确定要退出登录吗？":"Wirklich abmelden?","私聊推送 — 只有我本人能看到":"Privatnachricht — nur ich kann sie sehen","秒 (等片段写完再推)":"Sekunden (warten, bis Clips fertig geschrieben sind)","秒（从触发前 5 秒开始截）":"Sekunden (beginnt 5 s vor Auslösung)","立即升级":"Jetzt aktualisieren","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"Gruppen-Bot-webhook (nur für Gruppen-Push): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Gruppen-Bot — für alle in der Gruppe sichtbar","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Speichern im Dashcam-Menü","视频时长":"Videolänge","视频清晰度：360p（约 1.8MB / 30 秒）":"Videoqualität: 360p (ca. 1,8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Videoqualität: 480p (ca. 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Videoqualität: 720p (ca. 5MB / 30 s)","触发原因":"Auslösegrund","设为锁车音":"Als Verriegelungston festlegen","设备正在拼接各路画面, 请勿关闭页面":"Ansichten werden zusammengefügt, Seite nicht schließen","设置":"Einstellungen","该筛选下暂无事件":"Keine Ereignisse für diesen Filter","跳转":"Los","车机U盘未连接":"Auto-USB-Stick nicht verbunden","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"Nach der Aufnahme im Auto übernimmt die Archiv-Synchronisierung die Videos automatisch (Spiegelung benötigt 10 Min. Leerlauf)","车机要求单个音频 <1MB, 请裁剪后重试":"Das Auto verlangt Audio <1MB, bitte kürzen und erneut versuchen","车载U盘存储":"USB-Stick-Speicher","车门拉动":"Türzug","车门被拉动":"Tür bewegt","载入中…":"Wird geladen…","连接车机U盘":"Auto-USB-Stick verbinden","退出登录":"Abmelden","选择日期…":"Datum wählen…","选择要导出的画面":"Ansichten für den Export wählen","选择语言":"Sprache wählen","遭遇袭击":"Aufprall","遭遇袭击 (紧急报警)":"Aufprall (Notruf)","锁车音":"Verriegelungston","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Verriegelungston muss WAV sein (mp3 nur als Boombox-Sound)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Verriegelungston erfordert WAV 44.1kHz 16-bit <1MB 1–5 s; LockChime.wav kommt ins Stammverzeichnis des Auto-USB-Sticks, andere mp3/wav werden als Boombox-Sounds in den Ordner Boombox/ geschrieben. Dateien werden bei der Archiv-Synchronisierung auf den USB-Stick geschrieben.","门把手被拉动":"Türgriff gezogen","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ Datei in den aktuellen Ordner hochladen (beliebiger Typ, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Skin-Datei hochladen (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Audio hochladen (wav/mp3, <1MB)","🌐 语言":"🌐 Sprache","🎨 网页背景":"🎨 Skin","👁 显示":"👁 Anzeigen","📂 文件":"📂 Dateien","🔄 更新":"🔄 Update","🔊 锁车语音":"🔊 Verriegelungston","🔑 账号":"🔑 Konto","🔔 推送":"🔔 Push","🗄 归档区":"🗄 Archivbereich","🙈 隐藏":"🙈 Ausblenden","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry Viewer","🚗 车机U盘":"🚗 Auto-USB-Stick","归档":"Archiv","待确认":"Ausstehend","同步服务未运行":"Synchronisierungsdienst läuft nicht","路画面":"Kanalansicht","最近一次":"Letzter Lauf","未启用":"Nicht aktiviert","已启用私聊推送, 等下一个哨兵事件":"Direktnachrichten aktiviert, warte auf das nächste Sentry-Ereignis","已启用, 但接收人/应用凭据未配全":"Aktiviert, aber Empfänger-/App-Zugangsdaten unvollständig","读取设置失败":"Einstellungen konnten nicht geladen werden","私聊需要 App ID / Secret + 接收人":"Direktnachrichten benötigen App ID / Secret + Empfänger","请先填群机器人 webhook":"Bitte zuerst den Gruppenbot-Webhook eintragen","保存中…":"Speichern…","发送失败":"Senden fehlgeschlagen","正在发送测试卡片…":"Testkarte wird gesendet…","当前未开启登录保护, 设置密码后即开启":"Anmeldeschutz ist aus, mit einem Passwort wird er aktiviert","新密码至少 6 位":"Neues Passwort mindestens 6 Zeichen","两次输入的新密码不一致":"Die neuen Passwörter stimmen nicht überein","提交中…":"Wird übermittelt…","空目录":"Leerer Ordner","正在连接 GitHub…":"Verbindung zu GitHub…","检查失败":"Prüfung fehlgeschlagen","连不上 GitHub":"GitHub nicht erreichbar","(可稍后重试)":"(später erneut versuchen)","来源":"Quelle","升级失败":"Upgrade fehlgeschlagen","原密码不对":"Aktuelles Passwort ist falsch","修改失败":"Änderung fehlgeschlagen","上传失败":"Upload fehlgeschlagen","密码已更新, 其它设备需要重新登录":"Passwort aktualisiert, andere Geräte müssen sich neu anmelden","仅支持 css/jpg/png/webp":"Nur css/jpg/png/webp unterstützt","皮肤已上传并应用":"Skin hochgeladen und angewendet","文件超过 100MB 上限":"Datei überschreitet das Limit von 100 MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"USB-Stick im Fahrzeug verbunden (Fahrzeugzugriff vorübergehend getrennt, automatische Wiederherstellung nach 5 Minuten Inaktivität)","已恢复车机导出":"Fahrzeugexport wiederhergestellt","车机U盘未连接, 请先点「连接车机U盘」":"USB-Stick im Fahrzeug nicht verbunden, bitte zuerst 「USB-Stick im Fahrzeug verbinden」 antippen","归档里没有可用的片段":"Keine verwendbaren Clips im Archiv","请至少选择一路":"Bitte mindestens einen Kanal auswählen","已有合成在进行":"Zusammenführung läuft bereits","合成失败":"Zusammenführung fehlgeschlagen","已开始下载":"Download gestartet","此浏览器不支持本机合成, 请使用打包下载":"Dieser Browser unterstützt keine lokale Zusammenführung, bitte den Paket-Download verwenden","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Zusammenfügen fertig","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"en":{"品牌":"Brand","App ID — cli_ 开头":"App ID — starts with cli_","App Secret (已保存则留空表示不修改)":"App Secret (leave blank to keep current)","‹ 返回":"‹ Back","⏳ 待写入车机U盘:":"⏳ Pending write to car USB:","▶ 轻触开始同步播放":"▶ Tap to start synced playback","⚙ 个性化":"⚙ Personalize","✅ 已写入:":"✅ Written:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Upload a CSS skin file or background image (jpg/png/webp). Reference images in CSS as /skin-media/filename.","下载":"Download","下载清晰度":"Download quality","主题":"Theme","也推手动保存":"Also push manual saves","仅支持 wav/mp3":"Only wav/mp3 supported","仅限本人访问":"Owner access only","今天":"Today","位置":"Location","使用中":"Active","侦测到物体移动":"Object movement detected","侦测到碰撞/震动":"Impact/vibration detected","保存失败":"Save failed","保存设置":"Save settings","修改密码":"Change password","全选":"Select all","全部":"All","全部日期":"All dates","再输一次新密码":"Repeat new password","删除":"Delete","刹车":"Brake","刹车占比":"Brake %","前视":"Front","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"The upgrade fetches the latest build from GitHub and multiple mirrors in parallel, overwrites local files and restarts the service automatically (about 5 s); configs, recordings and login info are unaffected.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"Single semi-transparent line: time/location/speed/gear/throttle/brake, barely covers the view","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Single-select downloads the original file directly (with watermark it composites locally); multi-select merges one multi-view video. Downloads/zips export at the selected quality (first time may wait for transcoding).","原因":"Reason","原画":"Original","发送测试":"Send test","叠加行车信息水印":"Overlay driving data watermark","右B柱":"Right B-pillar","右前翼":"Right front fender","右翼子板":"Right fender","合成视频":"Merge video","同步状态":"Sync status","后视":"Rear","启用推送":"Enable push","哨兵告警":"Sentry alerts","哨兵模式触发":"Sentry mode triggered","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"When Sentry triggers, pushes time/location, trigger reason and the trigger frame to Feishu. Defaults to private messages via your own app (only you can see them); you can also switch to a group bot webhook (visible to the whole group). Video push works for private messages only.","哨兵警觉":"Sentry aware","回滚到上一版本":"Roll back to previous version","天":"days","实时同步中":"Live syncing","密码":"Password","尝试次数过多，请 5 分钟后再试":"Too many attempts, try again in 5 minutes","展开详细数据 ⌄":"Show details ⌄","左B柱":"Left B-pillar","左前翼":"Left front fender","左翼子板":"Left fender","已保存":"Saved","已删除":"Deleted","已加入队列, 归档同步时写入车机U盘":"Queued, will be written to car USB during archive sync","已同步":"Synced","已是最新":"Up to date","延迟推送":"Push delay","当前密码":"Current password","当前版本":"Current version","恢复车机导出":"Restore car access","手动保存":"Manual save","打包zip":"Zip download","按喇叭保存":"Horn save","换个日期或点「全部」查看本分类所有事件":"Try another date or tap \"All\" to see all events in this category","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Recipient: your open_id (starts with ou_) or Feishu login email","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Push content: cover card (trigger frame + info, fastest)","推送内容：触发摄像头视频（可回放）":"Push content: trigger camera video (playable)","摄像头":"Camera","收起详细数据 ⌃":"Hide details ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"After the change, this device logs back in with the new password automatically; login sessions on phones/other devices are invalidated immediately.","敏感信息已明文显示，注意别外发":"Sensitive info shown in plain text, be careful when sharing","敏感信息已隐藏（截图安全）":"Sensitive info hidden (screenshot-safe)","新密码 (至少 6 位)":"New password (at least 6 characters)","方向盘角度":"Steering angle","日期":"Date","时间":"Time","昨天":"Yesterday","暂无归档视频":"No archived videos yet","暂无皮肤, 使用默认外观":"No skins, using the default look","最新版本":"Latest version","有新版本":"New version available","未标注原因":"No reason tagged","未检查":"Not checked","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"View link prefix (optional): http://your-domain:port","检查中…":"Checking…","检查更新":"Check for updates","正在上传…":"Uploading…","正在下载并校验新版本…":"Downloading and verifying new version…","正在合成多画面视频":"Compositing multi-view video","活动ID":"Event ID","浅色":"Light","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Browse and manage the car USB drive (the mirror written by Tesla). Connecting briefly interrupts car read access for a few seconds; it auto-restores after 5 minutes of inactivity.","深色":"Dark","清空":"Clear","点击行车记录仪图标":"Dashcam icon tapped","片段":"Clips","用户名":"Username","用户名或密码不对":"Wrong username or password","画面":"Views","界面语言，保存在本机浏览器":"UI language, saved in this browser","登录":"Log in","登录状态保留":"Login remembered for","盒子归档存储":"Box archive storage","确定要退出登录吗？":"Are you sure you want to log out?","私聊推送 — 只有我本人能看到":"Direct message — only I can see it","秒 (等片段写完再推)":"seconds (wait for clips to finish writing)","秒（从触发前 5 秒开始截）":"seconds (starts 5 s before trigger)","立即升级":"Upgrade now","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"Group bot webhook (group push only): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Group bot — everyone in the group can see it","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Dashcam menu save","视频时长":"Clip length","视频清晰度：360p（约 1.8MB / 30 秒）":"Video quality: 360p (~1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Video quality: 480p (~3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Video quality: 720p (~5MB / 30 s)","触发原因":"Trigger reason","设为锁车音":"Set as lock chime","设备正在拼接各路画面, 请勿关闭页面":"Stitching camera views, do not close this page","设置":"Settings","该筛选下暂无事件":"No events for this filter","跳转":"Go","车机U盘未连接":"Car USB not connected","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"After the car records, archive sync pulls in videos automatically (mirror needs 10 min idle)","车机要求单个音频 <1MB, 请裁剪后重试":"Car requires each audio file <1MB, trim it and retry","车载U盘存储":"USB drive storage","车门拉动":"Door pull","车门被拉动":"Door pulled","载入中…":"Loading…","连接车机U盘":"Connect car USB","退出登录":"Log out","选择日期…":"Pick a date…","选择要导出的画面":"Select views to export","选择语言":"Select language","遭遇袭击":"Impact","遭遇袭击 (紧急报警)":"Impact (panic alarm)","锁车音":"Lock chime","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Lock chime must be WAV (mp3 only works as a Boombox sound)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Lock chime requires WAV 44.1kHz 16-bit <1MB 1–5 s; LockChime.wav goes to the root of the car USB drive, other mp3/wav files are written to the Boombox/ folder as Boombox sounds. Files are written to the car USB during archive sync.","门把手被拉动":"Door handle pulled","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ Upload file to current folder (any type, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Upload skin file (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Upload audio (wav/mp3, <1MB)","🌐 语言":"🌐 Language","🎨 网页背景":"🎨 Skin","👁 显示":"👁 Show","📂 文件":"📂 Files","🔄 更新":"🔄 Update","🔊 锁车语音":"🔊 Lock chime","🔑 账号":"🔑 Account","🔔 推送":"🔔 Push","🗄 归档区":"🗄 Archive area","🙈 隐藏":"🙈 Hide","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry Viewer","🚗 车机U盘":"🚗 Car USB","归档":"Archive","待确认":"Pending","同步服务未运行":"Sync service not running","路画面":"Channel view","最近一次":"Last run","未启用":"Not enabled","已启用私聊推送, 等下一个哨兵事件":"Direct messages enabled, waiting for the next Sentry event","已启用, 但接收人/应用凭据未配全":"Enabled, but recipient/app credentials are incomplete","读取设置失败":"Failed to load settings","私聊需要 App ID / Secret + 接收人":"Direct messages need App ID / Secret + recipient","请先填群机器人 webhook":"Fill in the group bot webhook first","保存中…":"Saving…","发送失败":"Send failed","正在发送测试卡片…":"Sending test card…","当前未开启登录保护, 设置密码后即开启":"Login protection is off, set a password to enable it","新密码至少 6 位":"New password must be at least 6 characters","两次输入的新密码不一致":"New passwords do not match","提交中…":"Submitting…","空目录":"Empty folder","正在连接 GitHub…":"Connecting to GitHub…","检查失败":"Check failed","连不上 GitHub":"Cannot reach GitHub","(可稍后重试)":"(you can retry later)","来源":"Source","升级失败":"Upgrade failed","原密码不对":"Current password is incorrect","修改失败":"Update failed","上传失败":"Upload failed","密码已更新, 其它设备需要重新登录":"Password updated, other devices need to sign in again","仅支持 css/jpg/png/webp":"Only css/jpg/png/webp supported","皮肤已上传并应用":"Skin uploaded and applied","文件超过 100MB 上限":"File exceeds the 100 MB limit","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Car USB drive connected (car access temporarily released, auto-restores after 5 minutes idle)","已恢复车机导出":"Car export restored","车机U盘未连接, 请先点「连接车机U盘」":"Car USB drive not connected, tap 「Connect car USB drive」 first","归档里没有可用的片段":"No usable clips in the archive","请至少选择一路":"Select at least one channel","已有合成在进行":"A merge is already in progress","合成失败":"Merge failed","已开始下载":"Download started","此浏览器不支持本机合成, 请使用打包下载":"This browser does not support local merging, use the packaged download","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Merge complete","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"es":{"品牌":"Marca","App ID — cli_ 开头":"App ID — empieza por cli_","App Secret (已保存则留空表示不修改)":"App Secret (déjalo vacío para no cambiarlo)","‹ 返回":"‹ Volver","⏳ 待写入车机U盘:":"⏳ Pendiente de escribir en el USB del coche:","▶ 轻触开始同步播放":"▶ Toca para iniciar la reproducción sincronizada","⚙ 个性化":"⚙ Personalización","✅ 已写入:":"✅ Escritos:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Sube un archivo de skin CSS o una imagen de fondo (jpg/png/webp). Para las imágenes en el CSS usa /skin-media/nombrearchivo.","下载":"Descargar","下载清晰度":"Calidad de descarga","主题":"Tema","也推手动保存":"También los guardados manuales","仅支持 wav/mp3":"Solo wav/mp3","仅限本人访问":"Acceso solo para el propietario","今天":"Hoy","位置":"Ubicación","使用中":"En uso","侦测到物体移动":"Movimiento detectado","侦测到碰撞/震动":"Colisión/vibración detectada","保存失败":"Error al guardar","保存设置":"Guardar ajustes","修改密码":"Cambiar contraseña","全选":"Seleccionar todo","全部":"Todos","全部日期":"Todas las fechas","再输一次新密码":"Repite la nueva contraseña","删除":"Eliminar","刹车":"Freno","刹车占比":"Porcentaje de freno","前视":"Delantera","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"La actualización descarga la última versión en paralelo desde GitHub y varios espejos, sobrescribe los archivos locales y reinicia el servicio (unos 5 s); la configuración, las grabaciones y el acceso no se ven afectados.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"Una línea semitransparente: hora/ubicación/velocidad/marcha/acelerador/freno, apenas tapa la imagen","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Con una sola selección descargas el archivo original (con marca de agua se compone en local); con varias se crea un único vídeo multivista. La descarga y el zip se exportan en la calidad elegida (la primera vez hay que esperar la transcodificación).","原因":"Motivo","原画":"Original","发送测试":"Enviar prueba","叠加行车信息水印":"Añadir marca de agua con datos de conducción","右B柱":"Pilar B der.","右前翼":"Aleta delantera der.","右翼子板":"Aleta der.","合成视频":"Unir vídeo","同步状态":"Estado de sync","后视":"Trasera","启用推送":"Activar notificaciones","哨兵告警":"Alertas Centinela","哨兵模式触发":"Activación del Centinela","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Cuando salta el Centinela envía a Feishu la hora/ubicación/causa y el fotograma del aviso. Por defecto usa la app privada (solo lo ves tú); también puedes cambiar al webhook de un bot de grupo (lo ve todo el grupo). El push de vídeo solo funciona en privado.","哨兵警觉":"Alerta centinela","回滚到上一版本":"Volver a la versión anterior","天":"días","实时同步中":"Sincronizando en vivo","密码":"Contraseña","尝试次数过多，请 5 分钟后再试":"Demasiados intentos, inténtalo en 5 minutos","展开详细数据 ⌄":"Mostrar datos detallados ⌄","左B柱":"Pilar B izq.","左前翼":"Aleta delantera izq.","左翼子板":"Aleta izq.","已保存":"Guardado","已删除":"Eliminado","已加入队列, 归档同步时写入车机U盘":"En cola, se escribirá en el USB del coche al sincronizar el archivo","已同步":"Sincronizado","已是最新":"Ya está actualizado","延迟推送":"Push retrasado","当前密码":"Contraseña actual","当前版本":"Versión actual","恢复车机导出":"Restaurar acceso del coche","手动保存":"Guardados manuales","打包zip":"Crear zip","按喇叭保存":"Guardado con claxon","换个日期或点「全部」查看本分类所有事件":"Cambia la fecha o toca «Todos» para ver todos los eventos de la categoría","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Destinatario: tu open_id (empieza por ou_) o el correo de acceso a Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Contenido: tarjeta de portada (fotograma del aviso + info, lo más rápido)","推送内容：触发摄像头视频（可回放）":"Contenido: vídeo de la cámara que lo activó (reproducible)","摄像头":"Cámara","收起详细数据 ⌃":"Ocultar datos detallados ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"Tras el cambio, este dispositivo inicia sesión con la nueva contraseña; las sesiones del móvil y otros dispositivos se cierran al instante.","敏感信息已明文显示，注意别外发":"Datos sensibles a la vista, no los compartas","敏感信息已隐藏（截图安全）":"Datos sensibles ocultos (seguro para capturas)","新密码 (至少 6 位)":"Nueva contraseña (mínimo 6 caracteres)","方向盘角度":"Ángulo de dirección","日期":"Fecha","时间":"Hora","昨天":"Ayer","暂无归档视频":"No hay vídeos archivados","暂无皮肤, 使用默认外观":"Sin skins, aspecto predeterminado","最新版本":"Última versión","有新版本":"Nueva versión disponible","未标注原因":"Motivo no indicado","未检查":"Sin comprobar","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"Prefijo del enlace de vista (opcional): http://tu-dominio:puerto","检查中…":"Comprobando…","检查更新":"Buscar actualizaciones","正在上传…":"Subiendo…","正在下载并校验新版本…":"Descargando y verificando la nueva versión…","正在合成多画面视频":"Creando vídeo multivista","活动ID":"ID del evento","浅色":"Claro","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Explora y gestiona el USB del coche (la copia que escribe Tesla). Al conectar, el coche pierde el acceso unos segundos; se restaura tras 5 minutos sin actividad.","深色":"Oscuro","清空":"Deseleccionar todo","点击行车记录仪图标":"Toque en el icono Dashcam","片段":"Clips","用户名":"Usuario","用户名或密码不对":"Usuario o contraseña incorrectos","画面":"Vistas","界面语言，保存在本机浏览器":"Idioma de la interfaz, guardado en este navegador","登录":"Iniciar sesión","登录状态保留":"Mantener la sesión","盒子归档存储":"Espacio de archivo del box","确定要退出登录吗？":"¿Seguro que quieres cerrar sesión?","私聊推送 — 只有我本人能看到":"Push privado — solo lo ves tú","秒 (等片段写完再推)":"segundos (espera a que se escriban los clips)","秒（从触发前 5 秒开始截）":"segundos (desde 5 s antes del aviso)","立即升级":"Actualizar ahora","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook del bot de grupo (solo para push de grupo): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Bot de grupo — lo ve todo el grupo","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Guardado desde el menú Dashcam","视频时长":"Duración del vídeo","视频清晰度：360p（约 1.8MB / 30 秒）":"Calidad de vídeo: 360p (unos 1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Calidad de vídeo: 480p (unos 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Calidad de vídeo: 720p (unos 5MB / 30 s)","触发原因":"Causa de activación","设为锁车音":"Usar como sonido al cerrar","设备正在拼接各路画面, 请勿关闭页面":"El dispositivo está uniendo las vistas, no cierres la página","设置":"Ajustes","该筛选下暂无事件":"No hay eventos con este filtro","跳转":"Ir","车机U盘未连接":"USB del coche no conectado","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"Tras grabar el coche, la sincronización del archivo recoge los vídeos (el espejo debe estar inactivo 10 minutos)","车机要求单个音频 <1MB, 请裁剪后重试":"El coche exige audio <1MB, recorta el archivo e inténtalo de nuevo","车载U盘存储":"Espacio USB del coche","车门拉动":"Puerta forzada","车门被拉动":"Puerta manipulada","载入中…":"Cargando…","连接车机U盘":"Conectar USB del coche","退出登录":"Cerrar sesión","选择日期…":"Elegir fecha…","选择要导出的画面":"Elige las vistas que quieres exportar","选择语言":"Elegir idioma","遭遇袭击":"Agresión","遭遇袭击 (紧急报警)":"Agresión (alarma de emergencia)","锁车音":"Sonido al cerrar","锁车音必须是 WAV (mp3 只能当喇叭音效)":"El sonido al cerrar debe ser WAV (mp3 solo como efecto de claxon)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"El sonido al cerrar debe ser WAV 44.1kHz 16-bit <1MB 1~5 s; LockChime.wav se escribe en la raíz del USB del coche y los demás mp3/wav como efectos de Boombox en la carpeta Boombox/. Los archivos se escriben en el USB del coche al sincronizar el archivo.","门把手被拉动":"Manilla accionada","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ Subir archivo a la carpeta actual (cualquier tipo, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Subir archivo de skin (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Subir audio (wav/mp3, <1MB)","🌐 语言":"🌐 Idioma","🎨 网页背景":"🎨 Apariencia","👁 显示":"👁 Mostrar","📂 文件":"📂 Archivos","🔄 更新":"🔄 Actualización","🔊 锁车语音":"🔊 Sonido al cerrar","🔑 账号":"🔑 Cuenta","🔔 推送":"🔔 Notificaciones","🗄 归档区":"🗄 Archivo","🙈 隐藏":"🙈 Ocultar","🚗 特斯拉哨兵查看器":"🚗 Visor Centinela Tesla","🚗 车机U盘":"🚗 USB del coche","归档":"Archivo","待确认":"Pendiente de confirmar","同步服务未运行":"Servicio de sincronización no activo","路画面":"Vista de canal","最近一次":"Última vez","未启用":"No activado","已启用私聊推送, 等下一个哨兵事件":"Avisos privados activados, esperando el próximo evento Centinela","已启用, 但接收人/应用凭据未配全":"Activado, pero faltan destinatarios o credenciales de la app","读取设置失败":"No se pudo leer la configuración","私聊需要 App ID / Secret + 接收人":"Los avisos privados requieren App ID / Secret + destinatario","请先填群机器人 webhook":"Primero rellena el webhook del bot de grupo","保存中…":"Guardando…","发送失败":"Error al enviar","正在发送测试卡片…":"Enviando tarjeta de prueba…","当前未开启登录保护, 设置密码后即开启":"Protección de acceso desactivada: se activa al definir una contraseña","新密码至少 6 位":"La nueva contraseña debe tener al menos 6 caracteres","两次输入的新密码不一致":"Las contraseñas nuevas no coinciden","提交中…":"Enviando…","空目录":"Carpeta vacía","正在连接 GitHub…":"Conectando con GitHub…","检查失败":"Error en la comprobación","连不上 GitHub":"No se puede conectar con GitHub","(可稍后重试)":"(puedes reintentarlo más tarde)","来源":"Origen","升级失败":"Error en la actualización","原密码不对":"La contraseña actual es incorrecta","修改失败":"Error al modificar","上传失败":"Error al subir","密码已更新, 其它设备需要重新登录":"Contraseña actualizada, los demás dispositivos deben volver a iniciar sesión","仅支持 css/jpg/png/webp":"Solo css/jpg/png/webp","皮肤已上传并应用":"Tema subido y aplicado","文件超过 100MB 上限":"El archivo supera el límite de 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Memoria USB del coche conectada (lectura del coche interrumpida, se restaura automáticamente tras 5 minutos sin actividad)","已恢复车机导出":"Exportación del coche restaurada","车机U盘未连接, 请先点「连接车机U盘」":"Memoria USB del coche no conectada, pulsa antes «Conectar memoria USB del coche»","归档里没有可用的片段":"No hay clips disponibles en el archivo","请至少选择一路":"Selecciona al menos un canal","已有合成在进行":"Ya hay una composición en curso","合成失败":"Error en la composición","已开始下载":"Descarga iniciada","此浏览器不支持本机合成, 请使用打包下载":"Este navegador no admite la composición local, usa la descarga empaquetada","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Unión completada","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"fr":{"品牌":"Marque","App ID — cli_ 开头":"App ID — commence par cli_","App Secret (已保存则留空表示不修改)":"App Secret (laisser vide pour ne pas modifier)","‹ 返回":"‹ Retour","⏳ 待写入车机U盘:":"⏳ En attente d'écriture sur l'USB :","▶ 轻触开始同步播放":"▶ Touchez pour lancer la lecture synchro","⚙ 个性化":"⚙ Personnalisation","✅ 已写入:":"✅ Écrit :","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Chargez un fichier de skin CSS ou une image de fond (jpg/png/webp). Dans le CSS, référencez les images via /skin-media/nomfichier.","下载":"Télécharger","下载清晰度":"Qualité de téléchargement","主题":"Thème","也推手动保存":"Notifier aussi les enregistrements manuels","仅支持 wav/mp3":"Formats acceptés : wav/mp3","仅限本人访问":"Accès réservé au propriétaire","今天":"Aujourd'hui","位置":"Position","使用中":"Actif","侦测到物体移动":"Mouvement détecté","侦测到碰撞/震动":"Impact/vibration détecté","保存失败":"Échec de l'enregistrement","保存设置":"Enregistrer les réglages","修改密码":"Modifier le mot de passe","全选":"Tout sélectionner","全部":"Tout","全部日期":"Toutes les dates","再输一次新密码":"Ressaisir le nouveau mot de passe","删除":"Supprimer","刹车":"Frein","刹车占比":"% de freinage","前视":"Avant","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"La mise à jour récupère la dernière version depuis GitHub et plusieurs miroirs en parallèle, remplace les fichiers locaux et redémarre le service automatiquement (environ 5 s) ; configuration, enregistrements et connexion restent inchangés.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"Ligne semi-transparente : heure/position/vitesse/rapport/pédale/frein, gêne à peine la vue","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Sélection simple : téléchargement du fichier original (avec filigrane, composition locale) ; sélection multiple : fusion en une vidéo multi-vues. Téléchargement/zip exportés à la qualité choisie (première fois : attente de transcodage).","原因":"Motif","原画":"Originale","发送测试":"Envoyer un test","叠加行车信息水印":"Incruster les infos de conduite","右B柱":"Montant B droit","右前翼":"Aile avant droite","右翼子板":"Aile droite","合成视频":"Fusionner en vidéo","同步状态":"État de synchronisation","后视":"Arrière","启用推送":"Activer les notifications","哨兵告警":"Alertes Sentry","哨兵模式触发":"Mode Sentry déclenché","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Au déclenchement Sentry, envoie heure/position, motif de déclenchement et image du déclenchement vers Feishu. Par défaut, messages privés via votre propre app (visibles par vous seul) ; sinon webhook de bot de groupe (visible par tout le groupe). L'envoi vidéo fonctionne uniquement en privé.","哨兵警觉":"Vigilance Sentry","回滚到上一版本":"Revenir à la version précédente","天":"jours","实时同步中":"Synchro en cours","密码":"Mot de passe","尝试次数过多，请 5 分钟后再试":"Trop de tentatives, réessayez dans 5 minutes","展开详细数据 ⌄":"Déplier les détails ⌄","左B柱":"Montant B gauche","左前翼":"Aile avant gauche","左翼子板":"Aile gauche","已保存":"Enregistré","已删除":"Supprimé","已加入队列, 归档同步时写入车机U盘":"En file d'attente, écrit sur l'USB voiture lors de la synchro d'archive","已同步":"Synchronisé","已是最新":"À jour","延迟推送":"Délai d'envoi","当前密码":"Mot de passe actuel","当前版本":"Version actuelle","恢复车机导出":"Restaurer l'accès voiture","手动保存":"Enregistrement manuel","打包zip":"Archive zip","按喇叭保存":"Enregistrement au klaxon","换个日期或点「全部」查看本分类所有事件":"Choisissez une autre date ou touchez « Tout » pour voir tous les événements de cette catégorie","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Destinataire : votre open_id (commence par ou_) ou e-mail de connexion Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Contenu : carte de couverture (image du déclenchement + infos, le plus rapide)","推送内容：触发摄像头视频（可回放）":"Contenu : vidéo de la caméra de déclenchement (lecture possible)","摄像头":"Caméra","收起详细数据 ⌃":"Réduire les détails ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"Après la modification, cet appareil se reconnecte automatiquement avec le nouveau mot de passe ; les sessions sur mobile/autres appareils sont immédiatement invalidées.","敏感信息已明文显示，注意别外发":"Infos sensibles en clair, attention au partage","敏感信息已隐藏（截图安全）":"Infos sensibles masquées (sûr pour captures)","新密码 (至少 6 位)":"Nouveau mot de passe (6 caractères minimum)","方向盘角度":"Angle du volant","日期":"Date","时间":"Heure","昨天":"Hier","暂无归档视频":"Aucune vidéo archivée","暂无皮肤, 使用默认外观":"Aucun skin, apparence par défaut","最新版本":"Dernière version","有新版本":"Nouvelle version disponible","未标注原因":"Motif non renseigné","未检查":"Non vérifié","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"Préfixe du lien de visualisation (optionnel) : http://votre-domaine:port","检查中…":"Vérification…","检查更新":"Rechercher des mises à jour","正在上传…":"Envoi en cours…","正在下载并校验新版本…":"Téléchargement et vérification de la nouvelle version…","正在合成多画面视频":"Fusion de la vidéo multi-vues","活动ID":"ID d'événement","浅色":"Clair","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Parcourez et gérez l'USB voiture (le miroir écrit par Tesla). La connexion interrompt brièvement la lecture par la voiture quelques secondes ; restauration automatique après 5 minutes d'inactivité.","深色":"Sombre","清空":"Vider","点击行车记录仪图标":"Icône dashcam touchée","片段":"Clips","用户名":"Nom d'utilisateur","用户名或密码不对":"Nom d'utilisateur ou mot de passe incorrect","画面":"Vues","界面语言，保存在本机浏览器":"Langue de l'interface, mémorisée dans ce navigateur","登录":"Se connecter","登录状态保留":"Connexion conservée","盒子归档存储":"Stockage archive Box","确定要退出登录吗？":"Voulez-vous vraiment vous déconnecter ?","私聊推送 — 只有我本人能看到":"Message privé — visible uniquement par moi","秒 (等片段写完再推)":"secondes (attendre la fin d'écriture des clips)","秒（从触发前 5 秒开始截）":"secondes (commence 5 s avant le déclenchement)","立即升级":"Mettre à jour maintenant","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"Webhook du bot de groupe (groupes uniquement) : https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Bot de groupe — visible par tous dans le groupe","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Enregistrement via menu dashcam","视频时长":"Durée de la vidéo","视频清晰度：360p（约 1.8MB / 30 秒）":"Qualité vidéo : 360p (~1,8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Qualité vidéo : 480p (~3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Qualité vidéo : 720p (~5MB / 30 s)","触发原因":"Motif de déclenchement","设为锁车音":"Définir comme son de verrouillage","设备正在拼接各路画面, 请勿关闭页面":"Assemblage des vues en cours, ne fermez pas la page","设置":"Paramètres","该筛选下暂无事件":"Aucun événement pour ce filtre","跳转":"Aller","车机U盘未连接":"USB voiture non connecté","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"Après enregistrement par la voiture, la synchro d'archive importe les vidéos automatiquement (le miroir doit être inactif 10 min)","车机要求单个音频 <1MB, 请裁剪后重试":"La voiture exige un audio <1MB, raccourcissez et réessayez","车载U盘存储":"Stockage USB embarqué","车门拉动":"Tirage de portière","车门被拉动":"Portière manipulée","载入中…":"Chargement…","连接车机U盘":"Connecter l'USB voiture","退出登录":"Se déconnecter","选择日期…":"Choisir une date…","选择要导出的画面":"Choisir les vues à exporter","选择语言":"Choisir la langue","遭遇袭击":"Impact","遭遇袭击 (紧急报警)":"Impact (alarme d'urgence)","锁车音":"Son de verrouillage","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Le son de verrouillage doit être WAV (mp3 réservé aux sons Boombox)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Le son de verrouillage exige WAV 44.1kHz 16-bit <1MB 1 à 5 s ; LockChime.wav va à la racine de l'USB voiture, les autres mp3/wav sont écrits dans le dossier Boombox/ comme sons Boombox. Les fichiers sont écrits sur l'USB voiture lors de la synchro d'archive.","门把手被拉动":"Poignée tirée","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ Charger un fichier ici (tout type, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Charger un fichier de skin (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Charger un audio (wav/mp3, <1MB)","🌐 语言":"🌐 Langue","🎨 网页背景":"🎨 Habillage","👁 显示":"👁 Afficher","📂 文件":"📂 Fichiers","🔄 更新":"🔄 Mise à jour","🔊 锁车语音":"🔊 Son de verrouillage","🔑 账号":"🔑 Compte","🔔 推送":"🔔 Notifications","🗄 归档区":"🗄 Zone d'archive","🙈 隐藏":"🙈 Masquer","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry Viewer","🚗 车机U盘":"🚗 USB voiture","归档":"Archives","待确认":"En attente","同步服务未运行":"Service de synchronisation inactif","路画面":"Vue par canal","最近一次":"Dernière exécution","未启用":"Non activé","已启用私聊推送, 等下一个哨兵事件":"Messages privés activés, en attente du prochain événement Sentry","已启用, 但接收人/应用凭据未配全":"Activé, mais destinataire/identifiants d'application incomplets","读取设置失败":"Échec du chargement des paramètres","私聊需要 App ID / Secret + 接收人":"Les messages privés nécessitent App ID / Secret + destinataire","请先填群机器人 webhook":"Renseignez d'abord le webhook du bot de groupe","保存中…":"Enregistrement…","发送失败":"Échec de l'envoi","正在发送测试卡片…":"Envoi de la carte de test…","当前未开启登录保护, 设置密码后即开启":"La protection de connexion est désactivée, définissez un mot de passe pour l'activer","新密码至少 6 位":"Nouveau mot de passe : 6 caractères minimum","两次输入的新密码不一致":"Les nouveaux mots de passe ne correspondent pas","提交中…":"Envoi…","空目录":"Dossier vide","正在连接 GitHub…":"Connexion à GitHub…","检查失败":"Échec de la vérification","连不上 GitHub":"GitHub inaccessible","(可稍后重试)":"(réessayez plus tard)","来源":"Source","升级失败":"Échec de la mise à niveau","原密码不对":"Mot de passe actuel incorrect","修改失败":"Échec de la modification","上传失败":"Échec du téléversement","密码已更新, 其它设备需要重新登录":"Mot de passe mis à jour, les autres appareils doivent se reconnecter","仅支持 css/jpg/png/webp":"Seuls css/jpg/png/webp sont pris en charge","皮肤已上传并应用":"Skin téléversé et appliqué","文件超过 100MB 上限":"Le fichier dépasse la limite de 100 Mo","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Clé USB du véhicule connectée (accès véhicule temporairement libéré, rétablissement automatique après 5 minutes d'inactivité)","已恢复车机导出":"Export véhicule rétabli","车机U盘未连接, 请先点「连接车机U盘」":"Clé USB du véhicule non connectée, touchez d'abord 「Connecter la clé USB du véhicule」","归档里没有可用的片段":"Aucun clip utilisable dans les archives","请至少选择一路":"Sélectionnez au moins un canal","已有合成在进行":"Une fusion est déjà en cours","合成失败":"Échec de la fusion","已开始下载":"Téléchargement démarré","此浏览器不支持本机合成, 请使用打包下载":"Ce navigateur ne prend pas en charge la fusion locale, utilisez le téléchargement groupé","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Fusion terminée","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"it":{"品牌":"Marchio","App ID — cli_ 开头":"App ID — inizia con cli_","App Secret (已保存则留空表示不修改)":"App Secret (lascia vuoto per non modificarlo)","‹ 返回":"‹ Indietro","⏳ 待写入车机U盘:":"⏳ Da scrivere sull'USB dell'auto:","▶ 轻触开始同步播放":"▶ Tocca per avviare la riproduzione sincronizzata","⚙ 个性化":"⚙ Personalizzazione","✅ 已写入:":"✅ Scritti:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Carica un file skin CSS o un'immagine di sfondo (jpg/png/webp). Per le immagini nei CSS usa /skin-media/nomefile.","下载":"Scarica","下载清晰度":"Qualità download","主题":"Tema","也推手动保存":"Anche i salvataggi manuali","仅支持 wav/mp3":"Solo wav/mp3","仅限本人访问":"Accesso riservato al proprietario","今天":"Oggi","位置":"Posizione","使用中":"In uso","侦测到物体移动":"Movimento rilevato","侦测到碰撞/震动":"Collisione/urto rilevato","保存失败":"Salvataggio non riuscito","保存设置":"Salva impostazioni","修改密码":"Cambia password","全选":"Seleziona tutto","全部":"Tutti","全部日期":"Tutte le date","再输一次新密码":"Ripeti la nuova password","删除":"Elimina","刹车":"Freno","刹车占比":"Percentuale frenata","前视":"Anteriore","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"L'aggiornamento scarica l'ultima versione in parallelo da GitHub e da più mirror, sovrascrive i file locali e riavvia il servizio (circa 5 s); configurazione, registrazioni e accesso restano invariati.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"Una riga semitrasparente: ora/posizione/velocità/marcia/acceleratore/freno, non copre quasi nulla","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Con una sola selezione scarichi il file originale (con watermark viene ricomposto in locale); con più selezioni crei un unico video multi-vista. Download e zip esportano alla qualità scelta (la prima volta serve la transcodifica).","原因":"Motivo","原画":"Originale","发送测试":"Invia test","叠加行车信息水印":"Aggiungi watermark con i dati di guida","右B柱":"B-pilastro dx","右前翼":"Parafango ant. dx","右翼子板":"Parafango dx","合成视频":"Unisci video","同步状态":"Stato sync","后视":"Posteriore","启用推送":"Attiva notifiche","哨兵告警":"Avvisi Sentinella","哨兵模式触发":"Attivazione Sentinella","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Quando scatta la Sentinella invia a Feishu ora/posizione/causa e il frame del trigger. Per impostazione predefinita usa l'app privata (lo vedi solo tu); puoi passare al webhook di un bot di gruppo (lo vede tutto il gruppo). Il push dei video è solo in privato.","哨兵警觉":"Allerta sentinella","回滚到上一版本":"Torna alla versione precedente","天":"giorni","实时同步中":"Sync in tempo reale","密码":"Password","尝试次数过多，请 5 分钟后再试":"Troppi tentativi, riprova tra 5 minuti","展开详细数据 ⌄":"Mostra dati dettagliati ⌄","左B柱":"B-pilastro sx","左前翼":"Parafango ant. sx","左翼子板":"Parafango sx","已保存":"Salvato","已删除":"Eliminato","已加入队列, 归档同步时写入车机U盘":"Aggiunto in coda, verrà scritto sull'USB dell'auto durante la sincronizzazione archivio","已同步":"Sincronizzato","已是最新":"Già aggiornato","延迟推送":"Push ritardato","当前密码":"Password attuale","当前版本":"Versione attuale","恢复车机导出":"Ripristina accesso auto","手动保存":"Salvataggi manuali","打包zip":"Crea zip","按喇叭保存":"Salvataggio con clacson","换个日期或点「全部」查看本分类所有事件":"Cambia data o tocca «Tutti» per vedere tutti gli eventi della categoria","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Destinatario: il tuo open_id (inizia con ou_) o l'email di accesso Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Contenuto: scheda copertina (frame del trigger + info, il più veloce)","推送内容：触发摄像头视频（可回放）":"Contenuto: video della telecamera che ha attivato (riproducibile)","摄像头":"Telecamera","收起详细数据 ⌃":"Nascondi dati dettagliati ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"Dopo la modifica questo dispositivo accede automaticamente con la nuova password; le sessioni su telefono e altri dispositivi decadono subito.","敏感信息已明文显示，注意别外发":"Dati sensibili in chiaro, non condividerli","敏感信息已隐藏（截图安全）":"Dati sensibili nascosti (sicuro per gli screenshot)","新密码 (至少 6 位)":"Nuova password (almeno 6 caratteri)","方向盘角度":"Angolo sterzo","日期":"Data","时间":"Ora","昨天":"Ieri","暂无归档视频":"Nessun video archiviato","暂无皮肤, 使用默认外观":"Nessuna skin, aspetto predefinito","最新版本":"Ultima versione","有新版本":"Nuova versione disponibile","未标注原因":"Motivo non indicato","未检查":"Non verificato","条":"clip","查看链接前缀 (可选): http://你的域名:端口":"Prefisso link di visualizzazione (facoltativo): http://tuo-dominio:porta","检查中…":"Controllo…","检查更新":"Controlla aggiornamenti","正在上传…":"Caricamento in corso…","正在下载并校验新版本…":"Download e verifica della nuova versione…","正在合成多画面视频":"Creazione video multi-vista in corso","活动ID":"ID evento","浅色":"Chiaro","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Sfoglia e gestisci l'USB dell'auto (la copia scritta da Tesla). Al collegamento l'auto perde l'accesso per qualche secondo; dopo 5 minuti di inattività viene ripristinato.","深色":"Scuro","清空":"Deseleziona tutto","点击行车记录仪图标":"Tocco sull'icona Dashcam","片段":"Clip","用户名":"Nome utente","用户名或密码不对":"Nome utente o password errati","画面":"Viste","界面语言，保存在本机浏览器":"Lingua dell'interfaccia, salvata in questo browser","登录":"Accedi","登录状态保留":"Mantieni l'accesso per","盒子归档存储":"Spazio archivio box","确定要退出登录吗？":"Vuoi davvero uscire?","私聊推送 — 只有我本人能看到":"Push in privato — visibile solo a te","秒 (等片段写完再推)":"secondi (attendi la scrittura delle clip)","秒（从触发前 5 秒开始截）":"secondi (a partire da 5 s prima del trigger)","立即升级":"Aggiorna ora","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook bot di gruppo (solo per push di gruppo): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Bot di gruppo — visibile a tutto il gruppo","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Salvataggio dal menu Dashcam","视频时长":"Durata video","视频清晰度：360p（约 1.8MB / 30 秒）":"Qualità video: 360p (circa 1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Qualità video: 480p (circa 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Qualità video: 720p (circa 5MB / 30 s)","触发原因":"Causa attivazione","设为锁车音":"Imposta come suono di chiusura","设备正在拼接各路画面, 请勿关闭页面":"Il dispositivo sta unendo le viste, non chiudere la pagina","设置":"Impostazioni","该筛选下暂无事件":"Nessun evento con questo filtro","跳转":"Vai","车机U盘未连接":"USB dell'auto non connesso","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"Dopo la registrazione dell'auto, la sincronizzazione archivio importa i video (il mirror deve restare inattivo 10 minuti)","车机要求单个音频 <1MB, 请裁剪后重试":"L'auto richiede file audio <1MB, taglia il file e riprova","车载U盘存储":"Spazio USB auto","车门拉动":"Portiera forzata","车门被拉动":"Portiera tirata","载入中…":"Caricamento…","连接车机U盘":"Collega USB auto","退出登录":"Esci","选择日期…":"Scegli data…","选择要导出的画面":"Scegli le viste da esportare","选择语言":"Scegli la lingua","遭遇袭击":"Aggressione","遭遇袭击 (紧急报警)":"Aggressione (allarme di emergenza)","锁车音":"Suono di chiusura","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Il suono di chiusura deve essere WAV (mp3 solo come effetto clacson)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Il suono di chiusura richiede WAV 44.1kHz 16-bit <1MB 1~5 s; LockChime.wav viene scritto nella radice dell'USB dell'auto, gli altri mp3/wav come effetti Boombox nella cartella Boombox/. I file vengono scritti sull'USB dell'auto durante la sincronizzazione archivio.","门把手被拉动":"Maniglia tirata","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ Carica file nella cartella corrente (qualsiasi tipo, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Carica file skin (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Carica audio (wav/mp3, <1MB)","🌐 语言":"🌐 Lingua","🎨 网页背景":"🎨 Tema grafico","👁 显示":"👁 Mostra","📂 文件":"📂 File","🔄 更新":"🔄 Aggiornamenti","🔊 锁车语音":"🔊 Suono di chiusura","🔑 账号":"🔑 Account","🔔 推送":"🔔 Notifiche","🗄 归档区":"🗄 Archivio","🙈 隐藏":"🙈 Nascondi","🚗 特斯拉哨兵查看器":"🚗 Visualizzatore Sentinella Tesla","🚗 车机U盘":"🚗 USB auto","归档":"Archivio","待确认":"Da confermare","同步服务未运行":"Servizio di sincronizzazione non attivo","路画面":"Vista canale","最近一次":"Ultima volta","未启用":"Non attivo","已启用私聊推送, 等下一个哨兵事件":"Notifiche private attive, in attesa del prossimo evento Sentinella","已启用, 但接收人/应用凭据未配全":"Attivo, ma destinatari/credenziali app incompleti","读取设置失败":"Lettura impostazioni non riuscita","私聊需要 App ID / Secret + 接收人":"I messaggi privati richiedono App ID / Secret + destinatario","请先填群机器人 webhook":"Compila prima il webhook del bot di gruppo","保存中…":"Salvataggio…","发送失败":"Invio non riuscito","正在发送测试卡片…":"Invio della card di test…","当前未开启登录保护, 设置密码后即开启":"Protezione accesso disattivata: si attiva impostando una password","新密码至少 6 位":"La nuova password deve avere almeno 6 caratteri","两次输入的新密码不一致":"Le nuove password non coincidono","提交中…":"Invio in corso…","空目录":"Cartella vuota","正在连接 GitHub…":"Connessione a GitHub…","检查失败":"Controllo non riuscito","连不上 GitHub":"Impossibile raggiungere GitHub","(可稍后重试)":"(puoi riprovare più tardi)","来源":"Origine","升级失败":"Aggiornamento non riuscito","原密码不对":"Password attuale errata","修改失败":"Modifica non riuscita","上传失败":"Caricamento non riuscito","密码已更新, 其它设备需要重新登录":"Password aggiornata, gli altri dispositivi devono riaccedere","仅支持 css/jpg/png/webp":"Solo css/jpg/png/webp","皮肤已上传并应用":"Tema caricato e applicato","文件超过 100MB 上限":"File oltre il limite di 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Chiavetta USB dell'auto collegata (lettura dall'auto sospesa, ripristino automatico dopo 5 minuti di inattività)","已恢复车机导出":"Esportazione dall'auto ripristinata","车机U盘未连接, 请先点「连接车机U盘」":"Chiavetta USB dell'auto non collegata, tocca prima «Collega chiavetta USB auto»","归档里没有可用的片段":"Nessun clip disponibile nell'archivio","请至少选择一路":"Seleziona almeno un canale","已有合成在进行":"Composizione già in corso","合成失败":"Composizione non riuscita","已开始下载":"Download avviato","此浏览器不支持本机合成, 请使用打包下载":"Questo browser non supporta la composizione locale, usa il download in pacchetto","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Unione completata","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"ja":{"品牌":"ブランド","App ID — cli_ 开头":"App ID — cli_ で始まる","App Secret (已保存则留空表示不修改)":"App Secret（保存済みなら空欄で変更なし）","‹ 返回":"‹ 戻る","⏳ 待写入车机U盘:":"⏳ 車載USBへの書き込み待ち:","▶ 轻触开始同步播放":"▶ タップして同期再生を開始","⚙ 个性化":"⚙ カスタマイズ","✅ 已写入:":"✅ 書き込み済み:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"CSSスキンまたは背景画像（jpg/png/webp）をアップロード。CSS内で画像を参照するときは /skin-media/ファイル名 を使います。","下载":"ダウンロード","下载清晰度":"ダウンロード画質","主题":"テーマ","也推手动保存":"手動保存も通知","仅支持 wav/mp3":"wav/mp3 のみ対応","仅限本人访问":"本人限定アクセス","今天":"今日","位置":"位置","使用中":"使用中","侦测到物体移动":"物体の動きを検知","侦测到碰撞/震动":"衝突・振動を検知","保存失败":"保存に失敗しました","保存设置":"設定を保存","修改密码":"パスワード変更","全选":"すべて選択","全部":"すべて","全部日期":"すべての日付","再输一次新密码":"新しいパスワードを再入力","删除":"削除","刹车":"ブレーキ","刹车占比":"ブレーキ割合","前视":"前方","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"更新時はGitHubと複数のミラーから最新版を並行して取得し、本体のファイルを上書きしてサービスを自動再起動します（約5秒）。設定・録画・ログイン情報は影響を受けません。","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"半透明の1行：時刻/位置/車速/ギア/アクセル/ブレーキ。映像をほぼ遮りません","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"1つ選択時は元ファイルをそのままダウンロード（ウォーターマーク付きは本機で合成）。複数選択時は1つのマルチ画面動画に合成します。ダウンロードとまとめは選択した画質で書き出します（初回は変換待ち）。","原因":"原因","原画":"オリジナル","发送测试":"テスト送信","叠加行车信息水印":"走行データのウォーターマークを重ねる","右B柱":"右Bピラー","右前翼":"右前フェンダー","右翼子板":"右フェンダー","合成视频":"動画を合成","同步状态":"同期状態","后视":"後方","启用推送":"通知を有効化","哨兵告警":"セントリー警告","哨兵模式触发":"セントリーモード作動","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"セントリー作動時に時刻・位置・原因・トリガー映像をFeishuへ送信します。既定は自建アプリの個人チャット（本人のみ閲覧可）で、グループボットのwebhook（グループ全員が閲覧可）にも切り替えられます。動画通知は個人チャットのみ対応です。","哨兵警觉":"セントリー警戒","回滚到上一版本":"前のバージョンに戻す","天":"日","实时同步中":"リアルタイム同期中","密码":"パスワード","尝试次数过多，请 5 分钟后再试":"試行回数が多すぎます。5分後にもう一度お試しください","展开详细数据 ⌄":"詳細データを開く ⌄","左B柱":"左Bピラー","左前翼":"左前フェンダー","左翼子板":"左フェンダー","已保存":"保存しました","已删除":"削除しました","已加入队列, 归档同步时写入车机U盘":"キューに追加しました。保存同期時に車載USBへ書き込みます","已同步":"同期済み","已是最新":"最新です","延迟推送":"通知の遅延","当前密码":"現在のパスワード","当前版本":"現在のバージョン","恢复车机导出":"車載機のエクスポートを再開","手动保存":"手動保存","打包zip":"zipにまとめる","按喇叭保存":"ホーンで保存","换个日期或点「全部」查看本分类所有事件":"日付を変えるか「すべて」をタップすると、この分類の全イベントを表示します","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"受信者：あなたの open_id（ou_ で始まる）またはFeishuのログインメール","推送内容：封面卡片（触发那帧图 + 信息，最快）":"通知内容：カバーカード（トリガー時のフレーム＋情報、最速）","推送内容：触发摄像头视频（可回放）":"通知内容：トリガーカメラの動画（再生可）","摄像头":"カメラ","收起详细数据 ⌃":"詳細データを閉じる ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"変更後は本機が新しいパスワードで自動再ログインし、スマホや他の端末のログイン状態は即座に無効になります。","敏感信息已明文显示，注意别外发":"機密情報を表示中。外部に送らないでください","敏感信息已隐藏（截图安全）":"機密情報は非表示です（スクショ安全）","新密码 (至少 6 位)":"新しいパスワード（6文字以上）","方向盘角度":"ステアリング角度","日期":"日付","时间":"時刻","昨天":"昨日","暂无归档视频":"保存された動画はありません","暂无皮肤, 使用默认外观":"スキンなし、既定の外観を使用","最新版本":"最新バージョン","有新版本":"新しいバージョンあり","未标注原因":"原因の記録なし","未检查":"未確認","条":"件","查看链接前缀 (可选): http://你的域名:端口":"閲覧リンクの接頭辞（任意）: http://あなたのドメイン:ポート","检查中…":"確認中…","检查更新":"更新を確認","正在上传…":"アップロード中…","正在下载并校验新版本…":"新バージョンをダウンロードして検証中…","正在合成多画面视频":"マルチ画面動画を合成中","活动ID":"イベントID","浅色":"ライト","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"車載USB（Teslaが書き込むミラー）を閲覧・管理します。接続すると車載機の読み取りが数秒中断され、5分間操作がないと自動で復帰します。","深色":"ダーク","清空":"クリア","点击行车记录仪图标":"ドラレコアイコンをタップ","片段":"クリップ","用户名":"ユーザー名","用户名或密码不对":"ユーザー名またはパスワードが違います","画面":"映像","界面语言，保存在本机浏览器":"表示言語はこのブラウザに保存されます","登录":"ログイン","登录状态保留":"ログイン状態の保持","盒子归档存储":"ボックス保存領域","确定要退出登录吗？":"ログアウトしますか？","私聊推送 — 只有我本人能看到":"個人チャット通知 — 本人だけが閲覧可","秒 (等片段写完再推)":"秒（クリップ完成後に通知）","秒（从触发前 5 秒开始截）":"秒（トリガー5秒前から記録）","立即升级":"今すぐ更新","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"グループボットの webhook（グループ通知のみ必要）: https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"グループボット — グループ全員が閲覧可","自动":"自動","行车记录":"ドライブレコーダー","行车记录仪菜单保存":"ドラレコメニューから保存","视频时长":"動画の長さ","视频清晰度：360p（约 1.8MB / 30 秒）":"動画画質：360p（約1.8MB / 30秒）","视频清晰度：480p（约 3MB / 30 秒）":"動画画質：480p（約3MB / 30秒）","视频清晰度：720p（约 5MB / 30 秒）":"動画画質：720p（約5MB / 30秒）","触发原因":"トリガー原因","设为锁车音":"ロック音に設定","设备正在拼接各路画面, 请勿关闭页面":"各カメラの映像を結合しています。ページを閉じないでください","设置":"設定","该筛选下暂无事件":"この条件のイベントはありません","跳转":"移動","车机U盘未连接":"車載USB未接続","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"車載機で録画されると、保存同期が自動で動画を取り込みます（ミラーは10分の待機が必要）","车机要求单个音频 <1MB, 请裁剪后重试":"車載機の制限で1ファイル<1MBです。トリミングして再試行してください","车载U盘存储":"車載USBストレージ","车门拉动":"ドアを引かれた","车门被拉动":"ドアが引かれました","载入中…":"読み込み中…","连接车机U盘":"車載USBに接続","退出登录":"ログアウト","选择日期…":"日付を選択…","选择要导出的画面":"書き出す映像を選択","选择语言":"言語を選択","遭遇袭击":"襲撃を検知","遭遇袭击 (紧急报警)":"襲撃を検知（緊急通報）","锁车音":"ロック音","锁车音必须是 WAV (mp3 只能当喇叭音效)":"ロック音はWAVのみ（mp3はホーン音としてのみ使用可）","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"ロック音はWAV 44.1kHz 16-bit <1MB 1〜5秒。LockChime.wav は車載USBのルートに、その他の mp3/wav は Boombox 音效として Boombox/ ディレクトリに書き込みます。ファイルは保存同期時に車載USBへ書き込まれます。","门把手被拉动":"ドアノブが引かれました","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ 現在のフォルダにファイルをアップロード (任意の種類, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ スキンファイルをアップロード (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ 音声をアップロード (wav/mp3, <1MB)","🌐 语言":"🌐 言語","🎨 网页背景":"🎨 スキン","👁 显示":"👁 表示","📂 文件":"📂 ファイル","🔄 更新":"🔄 アップデート","🔊 锁车语音":"🔊 ロック音","🔑 账号":"🔑 アカウント","🔔 推送":"🔔 通知","🗄 归档区":"🗄 保存領域","🙈 隐藏":"🙈 隠す","🚗 特斯拉哨兵查看器":"🚗 テスラ・セントリービューア","🚗 车机U盘":"🚗 車載USB","归档":"保存領域","待确认":"確認待ち","同步服务未运行":"同期サービスが停止中","路画面":"画面","最近一次":"最新","未启用":"無効","已启用私聊推送, 等下一个哨兵事件":"個人チャット通知を有効にしました。次のセントリーイベントを待機中","已启用, 但接收人/应用凭据未配全":"有効ですが、受信者またはアプリ資格情報が未設定です","读取设置失败":"設定の読み込みに失敗しました","私聊需要 App ID / Secret + 接收人":"個人チャットには App ID / Secret と受信者が必要です","请先填群机器人 webhook":"先にグループボットの webhook を入力してください","保存中…":"保存中…","发送失败":"送信に失敗しました","正在发送测试卡片…":"テストカードを送信中…","当前未开启登录保护, 设置密码后即开启":"現在ログイン保護は無効です。パスワードを設定すると有効になります","新密码至少 6 位":"新しいパスワードは6文字以上","两次输入的新密码不一致":"新しいパスワードが一致しません","提交中…":"送信中…","空目录":"空のフォルダ","正在连接 GitHub…":"GitHub に接続中…","检查失败":"確認に失敗しました","连不上 GitHub":"GitHub に接続できません","(可稍后重试)":"(後で再試行できます)","来源":"ソース","升级失败":"アップデートに失敗しました","原密码不对":"現在のパスワードが違います","修改失败":"変更に失敗しました","上传失败":"アップロードに失敗しました","密码已更新, 其它设备需要重新登录":"パスワードを更新しました。他の端末では再ログインが必要です","仅支持 css/jpg/png/webp":"css/jpg/png/webp のみ対応","皮肤已上传并应用":"スキンをアップロードして適用しました","文件超过 100MB 上限":"ファイルが上限の100MBを超えています","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"車載USBメモリを接続しました (車載機の読み取りを一時停止中。5分間操作がないと自動復帰)","已恢复车机导出":"車載機のエクスポートを復帰しました","车机U盘未连接, 请先点「连接车机U盘」":"車載USBメモリが未接続です。先に「車載USBメモリに接続」を押してください","归档里没有可用的片段":"保存領域に使用できるクリップがありません","请至少选择一路":"少なくとも1画面を選択してください","已有合成在进行":"合成を実行中です","合成失败":"合成に失敗しました","已开始下载":"ダウンロードを開始しました","此浏览器不支持本机合成, 请使用打包下载":"このブラウザは本機合成に非対応です。まとめてダウンロードしてください","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"合成完了","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"ko":{"品牌":"브랜드","App ID — cli_ 开头":"App ID — cli_ 로 시작","App Secret (已保存则留空表示不修改)":"App Secret (저장된 경우 비워두면 변경 안 함)","‹ 返回":"‹ 뒤로","⏳ 待写入车机U盘:":"⏳ 차량 USB 기록 대기:","▶ 轻触开始同步播放":"▶ 눌러서 동기화 재생 시작","⚙ 个性化":"⚙ 개인 설정","✅ 已写入:":"✅ 기록 완료:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"CSS 스킨이나 배경 이미지(jpg/png/webp)를 업로드하세요. CSS에서 이미지를 참조할 때는 /skin-media/파일명을 사용하세요.","下载":"다운로드","下载清晰度":"다운로드 화질","主题":"테마","也推手动保存":"수동 저장도 알림","仅支持 wav/mp3":"wav/mp3만 지원","仅限本人访问":"본인만 접근 가능","今天":"오늘","位置":"위치","使用中":"사용 중","侦测到物体移动":"물체 움직임 감지","侦测到碰撞/震动":"충돌/진동 감지","保存失败":"저장 실패","保存设置":"설정 저장","修改密码":"비밀번호 변경","全选":"전체 선택","全部":"전체","全部日期":"모든 날짜","再输一次新密码":"새 비밀번호 다시 입력","删除":"삭제","刹车":"브레이크","刹车占比":"브레이크 비율","前视":"전방","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"업데이트 시 GitHub와 여러 미러에서 최신 프로그램을 동시에 받아 본체 파일을 덮어쓰고 서비스를 자동 재시작합니다 (약 5초). 설정, 녹화, 로그인 정보는 영향받지 않습니다.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"반투명 한 줄: 시간/위치/속도/기어/액셀/브레이크, 화면을 거의 가리지 않음","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"하나 선택 시 원본 파일을 바로 다운로드(워터마크 시 본체에서 합성), 여러 개 선택 시 하나의 다중 화면 영상으로 합성합니다. 다운로드와 묶기는 선택한 화질로 내보냅니다(처음엔 변환 대기 필요).","原因":"원인","原画":"원본","发送测试":"테스트 전송","叠加行车信息水印":"주행 정보 워터마크 표시","右B柱":"우측 B필러","右前翼":"우측 전면 펜더","右翼子板":"우측 펜더","合成视频":"영상 합성","同步状态":"동기화 상태","后视":"후방","启用推送":"알림 사용","哨兵告警":"센트리 경보","哨兵模式触发":"센트리 모드 작동","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"센트리 작동 시 시간/위치/트리거 원인과 트리거 화면을 Feishu로 보냅니다. 기본은 자체 앱 개인 채팅(본인만 확인 가능)이며, 그룹 봇 webhook(그룹원 모두 확인 가능)으로 전환할 수 있습니다. 영상 알림은 개인 채팅만 지원합니다.","哨兵警觉":"센트리 주의","回滚到上一版本":"이전 버전으로 롤백","天":"일","实时同步中":"실시간 동기화 중","密码":"비밀번호","尝试次数过多，请 5 分钟后再试":"시도 횟수가 너무 많습니다. 5분 후 다시 시도하세요","展开详细数据 ⌄":"상세 데이터 펼치기 ⌄","左B柱":"좌측 B필러","左前翼":"좌측 전면 펜더","左翼子板":"좌측 펜더","已保存":"저장됨","已删除":"삭제됨","已加入队列, 归档同步时写入车机U盘":"대기열에 추가됨, 보관 동기화 시 차량 USB에 기록","已同步":"동기화됨","已是最新":"최신 버전","延迟推送":"알림 지연","当前密码":"현재 비밀번호","当前版本":"현재 버전","恢复车机导出":"차량 내보내기 복구","手动保存":"수동 저장","打包zip":"zip으로 묶기","按喇叭保存":"경적을 눌러 저장","换个日期或点「全部」查看本分类所有事件":"날짜를 바꾸거나 「전체」를 눌러 이 분류의 모든 이벤트를 보세요","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"수신자: 내 open_id (ou_ 로 시작) 또는 Feishu 로그인 이메일","推送内容：封面卡片（触发那帧图 + 信息，最快）":"알림 내용: 커버 카드 (트리거 순간 이미지 + 정보, 가장 빠름)","推送内容：触发摄像头视频（可回放）":"알림 내용: 트리거 카메라 영상 (재생 가능)","摄像头":"카메라","收起详细数据 ⌃":"상세 데이터 접기 ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"변경 후 본체는 새 비밀번호로 자동 재로그인되며, 휴대폰과 다른 기기의 로그인 상태는 즉시 만료됩니다.","敏感信息已明文显示，注意别外发":"민감 정보가 표시됩니다. 외부 유출 주의","敏感信息已隐藏（截图安全）":"민감 정보가 가려졌습니다 (캡처 안전)","新密码 (至少 6 位)":"새 비밀번호 (6자 이상)","方向盘角度":"핸들 각도","日期":"날짜","时间":"시간","昨天":"어제","暂无归档视频":"보관된 영상이 없습니다","暂无皮肤, 使用默认外观":"스킨 없음, 기본 화면 사용","最新版本":"최신 버전","有新版本":"새 버전 있음","未标注原因":"원인 미표시","未检查":"확인 안 함","条":"개","查看链接前缀 (可选): http://你的域名:端口":"조회 링크 접두사 (선택): http://내-도메인:포트","检查中…":"확인 중…","检查更新":"업데이트 확인","正在上传…":"업로드 중…","正在下载并校验新版本…":"새 버전 다운로드 및 검증 중…","正在合成多画面视频":"다중 화면 영상 합성 중","活动ID":"이벤트 ID","浅色":"라이트","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"차량 USB(Tesla가 기록하는 미러)를 보고 관리합니다. 연결하면 차량 읽기가 몇 초간 끊기고, 5분간 조작이 없으면 자동 복구됩니다.","深色":"다크","清空":"초기화","点击行车记录仪图标":"블랙박스 아이콘 터치","片段":"클립","用户名":"사용자 이름","用户名或密码不对":"사용자 이름 또는 비밀번호가 틀렸습니다","画面":"화면","界面语言，保存在本机浏览器":"인터페이스 언어는 이 브라우저에 저장됩니다","登录":"로그인","登录状态保留":"로그인 상태 유지","盒子归档存储":"박스 보관 저장공간","确定要退出登录吗？":"로그아웃할까요?","私聊推送 — 只有我本人能看到":"개인 채팅 알림 — 본인만 볼 수 있음","秒 (等片段写完再推)":"초 (클립 저장 후 알림)","秒（从触发前 5 秒开始截）":"초 (트리거 5초 전부터 녹화)","立即升级":"지금 업데이트","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"그룹 봇 webhook (그룹 알림에만 필요): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"그룹 봇 — 그룹원 모두 볼 수 있음","自动":"자동","行车记录":"주행 기록","行车记录仪菜单保存":"블랙박스 메뉴에서 저장","视频时长":"영상 길이","视频清晰度：360p（约 1.8MB / 30 秒）":"영상 화질: 360p (약 1.8MB / 30초)","视频清晰度：480p（约 3MB / 30 秒）":"영상 화질: 480p (약 3MB / 30초)","视频清晰度：720p（约 5MB / 30 秒）":"영상 화질: 720p (약 5MB / 30초)","触发原因":"트리거 원인","设为锁车音":"잠금음으로 설정","设备正在拼接各路画面, 请勿关闭页面":"각 화면을 이어 붙이는 중입니다. 페이지를 닫지 마세요","设置":"설정","该筛选下暂无事件":"이 필터에 이벤트가 없습니다","跳转":"이동","车机U盘未连接":"차량 USB 연결 안 됨","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"차량에서 녹화하면 보관 동기화 작업이 자동으로 영상을 가져옵니다 (미러는 10분간 유휴 필요)","车机要求单个音频 <1MB, 请裁剪后重试":"차량 요구사항으로 파일당 <1MB입니다. 잘라서 다시 시도하세요","车载U盘存储":"차량 USB 저장공간","车门拉动":"문 당김","车门被拉动":"문이 당겨졌습니다","载入中…":"불러오는 중…","连接车机U盘":"차량 USB 연결","退出登录":"로그아웃","选择日期…":"날짜 선택…","选择要导出的画面":"내보낼 화면 선택","选择语言":"언어 선택","遭遇袭击":"차량 습격 감지","遭遇袭击 (紧急报警)":"차량 습격 감지 (긴급 경보)","锁车音":"잠금음","锁车音必须是 WAV (mp3 只能当喇叭音效)":"잠금음은 WAV만 가능 (mp3는 경적음으로만 사용)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"잠금음은 WAV 44.1kHz 16-bit <1MB 1~5초가 필요합니다. LockChime.wav는 차량 USB 루트에, 그 외 mp3/wav는 Boombox 음향으로 Boombox/ 폴더에 기록됩니다. 파일은 보관 동기화 시 차량 USB에 기록됩니다.","门把手被拉动":"도어 손잡이가 당겨졌습니다","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ 현재 폴더로 파일 업로드 (모든 형식, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ 스킨 파일 업로드 (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ 오디오 업로드 (wav/mp3, <1MB)","🌐 语言":"🌐 언어","🎨 网页背景":"🎨 스킨","👁 显示":"👁 표시","📂 文件":"📂 파일","🔄 更新":"🔄 업데이트","🔊 锁车语音":"🔊 잠금 사운드","🔑 账号":"🔑 계정","🔔 推送":"🔔 알림","🗄 归档区":"🗄 보관함","🙈 隐藏":"🙈 숨기기","🚗 特斯拉哨兵查看器":"🚗 테슬라 센트리 뷰어","🚗 车机U盘":"🚗 차량 USB","归档":"보관함","待确认":"확인 대기","同步服务未运行":"동기화 서비스가 실행되지 않음","路画面":"화면","最近一次":"최근","未启用":"사용 안 함","已启用私聊推送, 等下一个哨兵事件":"개인 채팅 알림이 켜졌습니다. 다음 센트리 이벤트를 기다리는 중","已启用, 但接收人/应用凭据未配全":"사용 중이지만 수신자/앱 자격 정보가 모두 설정되지 않았습니다","读取设置失败":"설정을 읽지 못했습니다","私聊需要 App ID / Secret + 接收人":"개인 채팅에는 App ID / Secret 과 수신자가 필요합니다","请先填群机器人 webhook":"먼저 그룹 봇 webhook을 입력하세요","保存中…":"저장 중…","发送失败":"전송 실패","正在发送测试卡片…":"테스트 카드 전송 중…","当前未开启登录保护, 设置密码后即开启":"현재 로그인 보호가 꺼져 있습니다. 비밀번호를 설정하면 켜집니다","新密码至少 6 位":"새 비밀번호는 6자 이상","两次输入的新密码不一致":"새 비밀번호가 일치하지 않습니다","提交中…":"제출 중…","空目录":"빈 폴더","正在连接 GitHub…":"GitHub에 연결 중…","检查失败":"확인 실패","连不上 GitHub":"GitHub에 연결할 수 없음","(可稍后重试)":"(나중에 다시 시도할 수 있습니다)","来源":"출처","升级失败":"업데이트 실패","原密码不对":"현재 비밀번호가 틀렸습니다","修改失败":"변경 실패","上传失败":"업로드 실패","密码已更新, 其它设备需要重新登录":"비밀번호가 변경되었습니다. 다른 기기에서는 다시 로그인해야 합니다","仅支持 css/jpg/png/webp":"css/jpg/png/webp만 지원","皮肤已上传并应用":"스킨을 업로드하고 적용했습니다","文件超过 100MB 上限":"파일이 100MB 한도를 초과했습니다","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"차량 USB 메모리가 연결되었습니다 (차량 읽기를 일시 중단, 5분간 조작이 없으면 자동 복구)","已恢复车机导出":"차량 내보내기를 복구했습니다","车机U盘未连接, 请先点「连接车机U盘」":"차량 USB 메모리가 연결되지 않았습니다. 먼저 「차량 USB 메모리 연결」을 누르세요","归档里没有可用的片段":"보관함에 사용할 수 있는 클립이 없습니다","请至少选择一路":"화면을 하나 이상 선택하세요","已有合成在进行":"이미 합성 중입니다","合成失败":"합성 실패","已开始下载":"다운로드를 시작했습니다","此浏览器不支持本机合成, 请使用打包下载":"이 브라우저는 본체 합성을 지원하지 않습니다. 묶음 다운로드를 사용하세요","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"합성 완료","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"nl":{"品牌":"Merk","App ID — cli_ 开头":"App ID — begint met cli_","App Secret (已保存则留空表示不修改)":"App Secret (leeg laten om ongewijzigd te houden)","‹ 返回":"‹ Terug","⏳ 待写入车机U盘:":"⏳ Nog naar de USB van de auto te schrijven:","▶ 轻触开始同步播放":"▶ Tik om synchroon af te spelen","⚙ 个性化":"⚙ Personalisatie","✅ 已写入:":"✅ Geschreven:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Upload een CSS-skinbestand of achtergrondafbeelding (jpg/png/webp). Verwijs naar afbeeldingen in CSS via /skin-media/bestandsnaam.","下载":"Downloaden","下载清晰度":"Downloadkwaliteit","主题":"Thema","也推手动保存":"Ook handmatige opnames","仅支持 wav/mp3":"Alleen wav/mp3","仅限本人访问":"Alleen toegankelijk voor jou","今天":"Vandaag","位置":"Locatie","使用中":"In gebruik","侦测到物体移动":"Beweging gedetecteerd","侦测到碰撞/震动":"Botsing/schok gedetecteerd","保存失败":"Opslaan mislukt","保存设置":"Instellingen opslaan","修改密码":"Wachtwoord wijzigen","全选":"Alles selecteren","全部":"Alles","全部日期":"Alle datums","再输一次新密码":"Herhaal het nieuwe wachtwoord","删除":"Verwijderen","刹车":"Rem","刹车占比":"Rempercentage","前视":"Voor","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"De update haalt de nieuwste versie parallel op van GitHub en meerdere mirrors, overschrijft de lokale bestanden en herstart de service (circa 5 s); instellingen, opnames en inloggegevens blijven behouden.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"Eén semi-transparante regel: tijd/locatie/snelheid/versnelling/gas/rem, nauwelijks zichtbaar over het beeld","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Bij één selectie download je het originele bestand (met watermerk wordt het lokaal samengesteld); bij meerdere selecties wordt één multi-beeldvideo gemaakt. Downloaden en zippen gebeurt in de gekozen kwaliteit (de eerste keer moet er worden getranscodeerd).","原因":"Reden","原画":"Origineel","发送测试":"Test verzenden","叠加行车信息水印":"Rijgegevens als watermerk toevoegen","右B柱":"B-stijl rechts","右前翼":"Voorspatbord rechts","右翼子板":"Spatbord rechts","合成视频":"Video samenvoegen","同步状态":"Synchronisatiestatus","后视":"Achter","启用推送":"Meldingen inschakelen","哨兵告警":"Sentry-meldingen","哨兵模式触发":"Sentry geactiveerd","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Bij een Sentry-trigger worden tijd/locatie/oorzaak en het triggerbeeld naar Feishu gestuurd. Standaard via de eigen app in privé (alleen jij ziet het); je kunt ook de webhook van een groepsbot gebruiken (iedereen in de groep ziet het). Video-push kan alleen privé.","哨兵警觉":"Sentry-alert","回滚到上一版本":"Terug naar vorige versie","天":"dagen","实时同步中":"Live synchroniseren","密码":"Wachtwoord","尝试次数过多，请 5 分钟后再试":"Te veel pogingen, probeer het over 5 minuten","展开详细数据 ⌄":"Details tonen ⌄","左B柱":"B-stijl links","左前翼":"Voorspatbord links","左翼子板":"Spatbord links","已保存":"Opgeslagen","已删除":"Verwijderd","已加入队列, 归档同步时写入车机U盘":"In de wachtrij, wordt bij de archiefsynchronisatie naar de USB van de auto geschreven","已同步":"Gesynchroniseerd","已是最新":"Al up-to-date","延迟推送":"Vertraagde melding","当前密码":"Huidig wachtwoord","当前版本":"Huidige versie","恢复车机导出":"Toegang auto herstellen","手动保存":"Handmatige opnames","打包zip":"zip maken","按喇叭保存":"Opgeslagen met claxon","换个日期或点「全部」查看本分类所有事件":"Kies een andere datum of tik op 'Alles' om alle gebeurtenissen van deze categorie te zien","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Ontvanger: je open_id (begint met ou_) of je Feishu-inlogmail","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Inhoud: omslagkaart (beeld van de trigger + info, het snelst)","推送内容：触发摄像头视频（可回放）":"Inhoud: video van de camera die triggerde (afspeelbaar)","摄像头":"Camera","收起详细数据 ⌃":"Details verbergen ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"Na de wijziging logt dit apparaat automatisch opnieuw in met het nieuwe wachtwoord; sessies op je telefoon en andere apparaten vervallen direct.","敏感信息已明文显示，注意别外发":"Gevoelige gegevens zichtbaar, deel ze niet","敏感信息已隐藏（截图安全）":"Gevoelige gegevens verborgen (veilig voor screenshots)","新密码 (至少 6 位)":"Nieuw wachtwoord (minimaal 6 tekens)","方向盘角度":"Stuurhoek","日期":"Datum","时间":"Tijd","昨天":"Gisteren","暂无归档视频":"Geen gearchiveerde video's","暂无皮肤, 使用默认外观":"Geen skins, standaarduiterlijk","最新版本":"Nieuwste versie","有新版本":"Nieuwe versie beschikbaar","未标注原因":"Geen reden opgegeven","未检查":"Niet gecontroleerd","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"Voorvoegsel weergavelink (optioneel): http://jouwdomein:poort","检查中…":"Controleren…","检查更新":"Controleren op updates","正在上传…":"Uploaden…","正在下载并校验新版本…":"Nieuwe versie downloaden en verifiëren…","正在合成多画面视频":"Multi-beeldvideo wordt gemaakt","活动ID":"Gebeurtenis-ID","浅色":"Licht","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Bekijk en beheer de USB van de auto (de kopie die Tesla schrijft). Bij verbinden verliest de auto enkele seconden de toegang; na 5 minuten zonder activiteit wordt dit hersteld.","深色":"Donker","清空":"Selectie opheffen","点击行车记录仪图标":"Dashcam-pictogram aangetikt","片段":"Clips","用户名":"Gebruikersnaam","用户名或密码不对":"Gebruikersnaam of wachtwoord onjuist","画面":"Beelden","界面语言，保存在本机浏览器":"Taal van de interface, opgeslagen in deze browser","登录":"Inloggen","登录状态保留":"Ingelogd blijven","盒子归档存储":"Archiefopslag box","确定要退出登录吗？":"Weet je zeker dat je wilt uitloggen?","私聊推送 — 只有我本人能看到":"Privébericht — alleen jij kunt het zien","秒 (等片段写完再推)":"seconden (wacht tot de clips zijn geschreven)","秒（从触发前 5 秒开始截）":"seconden (vanaf 5 s voor de trigger)","立即升级":"Nu bijwerken","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook van groepsbot (alleen nodig voor groepspush): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Groepsbot — iedereen in de groep kan het zien","自动":"Automatisch","行车记录":"Dashcam","行车记录仪菜单保存":"Opgeslagen via Dashcam-menu","视频时长":"Duur van de video","视频清晰度：360p（约 1.8MB / 30 秒）":"Videokwaliteit: 360p (circa 1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Videokwaliteit: 480p (circa 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Videokwaliteit: 720p (circa 5MB / 30 s)","触发原因":"Oorzaak activatie","设为锁车音":"Instellen als vergrendelgeluid","设备正在拼接各路画面, 请勿关闭页面":"Het apparaat voegt de beelden samen, sluit de pagina niet","设置":"Instellingen","该筛选下暂无事件":"Geen gebeurtenissen met dit filter","跳转":"Gaan","车机U盘未连接":"USB van de auto niet verbonden","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"Na opname in de auto neemt de archiefsynchronisatie de video's automatisch over (de mirror moet 10 minuten inactief zijn)","车机要求单个音频 <1MB, 请裁剪后重试":"De auto vereist audio <1MB, knip het bestand en probeer opnieuw","车载U盘存储":"USB-opslag auto","车门拉动":"Portier geforceerd","车门被拉动":"Portier opengetrokken","载入中…":"Laden…","连接车机U盘":"USB van de auto verbinden","退出登录":"Uitloggen","选择日期…":"Kies datum…","选择要导出的画面":"Kies de beelden om te exporteren","选择语言":"Taal kiezen","遭遇袭击":"Aanval","遭遇袭击 (紧急报警)":"Aanval (noodalarm)","锁车音":"Vergrendelgeluid","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Vergrendelgeluid moet WAV zijn (mp3 alleen als claxongeluid)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Vergrendelgeluid vereist WAV 44.1kHz 16-bit <1MB 1~5 s; LockChime.wav wordt in de hoofdmap van de USB van de auto gezet, overige mp3/wav als Boombox-geluiden in de map Boombox/. Bestanden worden bij de archiefsynchronisatie naar de USB van de auto geschreven.","门把手被拉动":"Deurgreep opengetrokken","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ Bestand uploaden naar huidige map (elk type, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Skinbestand uploaden (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Audio uploaden (wav/mp3, <1MB)","🌐 语言":"🌐 Taal","🎨 网页背景":"🎨 Uiterlijk","👁 显示":"👁 Tonen","📂 文件":"📂 Bestanden","🔄 更新":"🔄 Updates","🔊 锁车语音":"🔊 Vergrendelgeluid","🔑 账号":"🔑 Account","🔔 推送":"🔔 Meldingen","🗄 归档区":"🗄 Archief","🙈 隐藏":"🙈 Verbergen","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry-viewer","🚗 车机U盘":"🚗 USB van de auto","归档":"Archief","待确认":"Te bevestigen","同步服务未运行":"Synchronisatieservice niet actief","路画面":"Kanaalbeeld","最近一次":"Laatste keer","未启用":"Niet ingeschakeld","已启用私聊推送, 等下一个哨兵事件":"Privéberichten ingeschakeld, wacht op de volgende Sentinelle-gebeurtenis","已启用, 但接收人/应用凭据未配全":"Ingeschakeld, maar ontvangers/app-referenties ontbreken","读取设置失败":"Instellingen lezen mislukt","私聊需要 App ID / Secret + 接收人":"Privéberichten vereisen App ID / Secret + ontvanger","请先填群机器人 webhook":"Vul eerst de webhook van de groepsbot in","保存中…":"Opslaan…","发送失败":"Verzenden mislukt","正在发送测试卡片…":"Testkaart wordt verzonden…","当前未开启登录保护, 设置密码后即开启":"Toegangsbeveiliging uit: wordt ingeschakeld zodra je een wachtwoord instelt","新密码至少 6 位":"Nieuw wachtwoord moet minstens 6 tekens hebben","两次输入的新密码不一致":"De nieuwe wachtwoorden komen niet overeen","提交中…":"Bezig met verzenden…","空目录":"Lege map","正在连接 GitHub…":"Verbinden met GitHub…","检查失败":"Controle mislukt","连不上 GitHub":"Kan geen verbinding maken met GitHub","(可稍后重试)":"(probeer het later opnieuw)","来源":"Bron","升级失败":"Upgraden mislukt","原密码不对":"Huidig wachtwoord onjuist","修改失败":"Wijzigen mislukt","上传失败":"Uploaden mislukt","密码已更新, 其它设备需要重新登录":"Wachtwoord bijgewerkt, andere apparaten moeten opnieuw inloggen","仅支持 css/jpg/png/webp":"Alleen css/jpg/png/webp","皮肤已上传并应用":"Thema geüpload en toegepast","文件超过 100MB 上限":"Bestand groter dan de limiet van 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"USB-stick van de auto verbonden (lezen door de auto tijdelijk gestopt, automatisch hersteld na 5 minuten inactiviteit)","已恢复车机导出":"Export vanaf de auto hersteld","车机U盘未连接, 请先点「连接车机U盘」":"USB-stick van de auto niet verbonden, tik eerst op 'USB-stick auto verbinden'","归档里没有可用的片段":"Geen bruikbare clips in het archief","请至少选择一路":"Selecteer minstens één kanaal","已有合成在进行":"Er loopt al een samenvoeging","合成失败":"Samenvoegen mislukt","已开始下载":"Download gestart","此浏览器不支持本机合成, 请使用打包下载":"Deze browser ondersteunt lokaal samenvoegen niet, gebruik de download als pakket","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Samenvoegen klaar","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"ru":{"品牌":"Бренд","App ID — cli_ 开头":"App ID — начинается с cli_","App Secret (已保存则留空表示不修改)":"App Secret (оставьте пустым, чтобы не менять)","‹ 返回":"‹ Назад","⏳ 待写入车机U盘:":"⏳ Ожидают записи на USB авто:","▶ 轻触开始同步播放":"▶ Коснитесь для синхронного воспроизведения","⚙ 个性化":"⚙ Персонализация","✅ 已写入:":"✅ Записано:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Загрузите CSS-скин или фоновое изображение (jpg/png/webp). В CSS ссылайтесь на картинки как /skin-media/имя файла.","下载":"Скачать","下载清晰度":"Качество скачивания","主题":"Тема","也推手动保存":"И ручные сохранения","仅支持 wav/mp3":"Поддерживается только wav/mp3","仅限本人访问":"Доступ только для владельца","今天":"Сегодня","位置":"Место","使用中":"Используется","侦测到物体移动":"Обнаружено движение объекта","侦测到碰撞/震动":"Обнаружен удар или вибрация","保存失败":"Не удалось сохранить","保存设置":"Сохранить","修改密码":"Сменить пароль","全选":"Выбрать все","全部":"Все","全部日期":"Все даты","再输一次新密码":"Повторите новый пароль","删除":"Удалить","刹车":"Тормоз","刹车占比":"Доля торможения","前视":"Передняя","从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。":"При обновлении последняя версия скачивается с GitHub и нескольких зеркал одновременно, файлы на устройстве заменяются, сервис перезапускается (около 5 с); настройки, записи и данные входа не затрагиваются.","半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面":"Полупрозрачная строка: время/место/скорость/передача/газ/тормоз, почти не закрывает кадр","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Один файл скачивается как оригинал (с водяным знаком — сборка на устройстве); несколько — в одно многокамерное видео. Скачивание и архив идут в выбранном качестве (в первый раз нужно дождаться перекодирования).","原因":"Причина","原画":"Оригинал","发送测试":"Отправить тест","叠加行车信息水印":"Добавить водяной знак с данными","右B柱":"Правая стойка B","右前翼":"Правое переднее крыло","右翼子板":"Правое крыло","合成视频":"Объединить в видео","同步状态":"Статус синхронизации","后视":"Задняя","启用推送":"Включить уведомления","哨兵告警":"Оповещения Sentry","哨兵模式触发":"Сработал режим Sentry","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"При срабатывании Sentry время, место, причина и кадр отправляются в Feishu. По умолчанию — личные сообщения приложения (видите только вы); можно переключиться на webhook бота чата (видят все в чате). Видео отправляется только в личные сообщения.","哨兵警觉":"Внимание Sentry","回滚到上一版本":"Откатить к прошлой версии","天":"дн.","实时同步中":"Синхронизация в реальном времени","密码":"Пароль","尝试次数过多，请 5 分钟后再试":"Слишком много попыток, повторите через 5 минут","展开详细数据 ⌄":"Развернуть данные ⌄","左B柱":"Левая стойка B","左前翼":"Левое переднее крыло","左翼子板":"Левое крыло","已保存":"Сохранено","已删除":"Удалено","已加入队列, 归档同步时写入车机U盘":"Добавлено в очередь, запись на USB авто при синхронизации","已同步":"Синхронизировано","已是最新":"Актуальная версия","延迟推送":"Задержка отправки","当前密码":"Текущий пароль","当前版本":"Текущая версия","恢复车机导出":"Вернуть доступ авто к USB","手动保存":"Сохранено вручную","打包zip":"Упаковать в zip","按喇叭保存":"Сохранение сигналом","换个日期或点「全部」查看本分类所有事件":"Смените дату или нажмите «Все», чтобы увидеть все события категории","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Получатель: ваш open_id (начинается с ou_) или почта входа Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Содержание: карточка (кадр срабатывания + данные, быстрее всего)","推送内容：触发摄像头视频（可回放）":"Содержание: видео с камеры (с просмотром)","摄像头":"Камера","收起详细数据 ⌃":"Свернуть данные ⌃","改完本机自动重新登录，其它设备登录状态立即失效。":"После изменения устройство автоматически войдёт с новым паролем, а сеансы на телефоне и других устройствах сразу завершатся.","敏感信息已明文显示，注意别外发":"Чувствительные данные открыты — не пересылайте","敏感信息已隐藏（截图安全）":"Чувствительные данные скрыты (безопасно для скриншотов)","新密码 (至少 6 位)":"Новый пароль (минимум 6 символов)","方向盘角度":"Угол руля","日期":"Дата","时间":"Время","昨天":"Вчера","暂无归档视频":"Архивных видео нет","暂无皮肤, 使用默认外观":"Скинов нет, используется стандартный вид","最新版本":"Последняя версия","有新版本":"Есть обновление","未标注原因":"Причина не указана","未检查":"Не проверено","条":"шт.","查看链接前缀 (可选): http://你的域名:端口":"Префикс ссылки (необязательно): http://ваш-домен:порт","检查中…":"Проверка…","检查更新":"Проверить обновления","正在上传…":"Идёт загрузка…","正在下载并校验新版本…":"Загрузка и проверка новой версии…","正在合成多画面视频":"Идёт сборка многокамерного видео","活动ID":"ID события","浅色":"Светлая","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Просмотр USB авто (зеркало, куда пишет Tesla). При подключении чтение в авто прерывается на несколько секунд, через 5 минут без действий доступ восстанавливается.","深色":"Тёмная","清空":"Очистить","点击行车记录仪图标":"Нажата иконка регистратора","片段":"Фрагментов","用户名":"Имя пользователя","用户名或密码不对":"Неверное имя пользователя или пароль","画面":"Камер","界面语言，保存在本机浏览器":"Язык интерфейса, хранится в этом браузере","登录":"Войти","登录状态保留":"Сеанс сохраняется","盒子归档存储":"Архив на боксе","确定要退出登录吗？":"Выйти из аккаунта?","私聊推送 — 只有我本人能看到":"Личные сообщения — видите только вы","秒 (等片段写完再推)":"с (сначала запись клипа, затем отправка)","秒（从触发前 5 秒开始截）":"с (запись начинается за 5 с до срабатывания)","立即升级":"Обновить сейчас","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook бота чата (только для группы): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Бот в чате — видят все участники","自动":"Авто","行车记录":"Дорожные записи","行车记录仪菜单保存":"Сохранение через меню регистратора","视频时长":"Длительность видео","视频清晰度：360p（约 1.8MB / 30 秒）":"Качество видео: 360p (около 1.8MB / 30 с)","视频清晰度：480p（约 3MB / 30 秒）":"Качество видео: 480p (около 3MB / 30 с)","视频清晰度：720p（约 5MB / 30 秒）":"Качество видео: 720p (около 5MB / 30 с)","触发原因":"Причина срабатывания","设为锁车音":"Сделать звуком закрытия","设备正在拼接各路画面, 请勿关闭页面":"Устройство склеивает камеры, не закрывайте страницу","设置":"Настройки","该筛选下暂无事件":"По этому фильтру событий нет","跳转":"Перейти","车机U盘未连接":"USB авто не подключён","车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)":"После записи в авто задача синхронизации сама заберёт видео (зеркалу нужно 10 минут простоя)","车机要求单个音频 <1MB, 请裁剪后重试":"Авто требует файл <1MB, обрежьте и повторите","车载U盘存储":"Хранилище USB в авто","车门拉动":"Дёргание двери","车门被拉动":"Дверь дёрнули","载入中…":"Загрузка…","连接车机U盘":"Подключить USB авто","退出登录":"Выйти","选择日期…":"Выбрать дату…","选择要导出的画面":"Выберите камеры для экспорта","选择语言":"Выбор языка","遭遇袭击":"Нападение на авто","遭遇袭击 (紧急报警)":"Нападение на авто (тревога)","锁车音":"Звук закрытия","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Звук закрытия должен быть WAV (mp3 — только для Boombox)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Звук закрытия: WAV 44.1kHz 16-bit <1MB 1–5 с; LockChime.wav записывается в корень USB авто, остальные mp3/wav — как звуки Boombox в папку Boombox/. Файлы записываются на USB авто при синхронизации архива.","门把手被拉动":"Дёрнули ручку двери","＋ 上传文件到当前目录 (任意类型, ≤100MB)":"＋ Загрузить файл в текущую папку (любой тип, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Загрузить файл скина (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Загрузить аудио (wav/mp3, <1MB)","🌐 语言":"🌐 Язык","🎨 网页背景":"🎨 Оформление","👁 显示":"👁 Показать","📂 文件":"📂 Файлы","🔄 更新":"🔄 Обновление","🔊 锁车语音":"🔊 Звук закрытия","🔑 账号":"🔑 Аккаунт","🔔 推送":"🔔 Уведомления","🗄 归档区":"🗄 Архив","🙈 隐藏":"🙈 Скрыть","🚗 特斯拉哨兵查看器":"🚗 Просмотр записей TSL Sentry","🚗 车机U盘":"🚗 USB в авто","归档":"Архив","待确认":"Ожидает подтверждения","同步服务未运行":"Служба синхронизации не запущена","路画面":"Камер","最近一次":"Последний раз","未启用":"Не включено","已启用私聊推送, 等下一个哨兵事件":"Личные уведомления включены, ждём следующее событие Sentry","已启用, 但接收人/应用凭据未配全":"Включено, но получатель или данные приложения заполнены не полностью","读取设置失败":"Не удалось прочитать настройки","私聊需要 App ID / Secret + 接收人":"Для личных сообщений нужны App ID / Secret и получатель","请先填群机器人 webhook":"Сначала укажите webhook бота чата","保存中…":"Сохранение…","发送失败":"Не удалось отправить","正在发送测试卡片…":"Отправка тестовой карточки…","当前未开启登录保护, 设置密码后即开启":"Защита входа выключена, включится после установки пароля","新密码至少 6 位":"Новый пароль — минимум 6 символов","两次输入的新密码不一致":"Новые пароли не совпадают","提交中…":"Отправка…","空目录":"Пустая папка","正在连接 GitHub…":"Подключение к GitHub…","检查失败":"Проверка не удалась","连不上 GitHub":"Нет связи с GitHub","(可稍后重试)":"(можно повторить позже)","来源":"Источник","升级失败":"Не удалось обновить","原密码不对":"Неверный текущий пароль","修改失败":"Не удалось изменить","上传失败":"Не удалось загрузить","密码已更新, 其它设备需要重新登录":"Пароль обновлён, на других устройствах нужен повторный вход","仅支持 css/jpg/png/webp":"Только css/jpg/png/webp","皮肤已上传并应用":"Скин загружен и применён","文件超过 100MB 上限":"Файл больше лимита 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"USB-накопитель авто подключён (чтение в авто временно отключено, через 5 минут без действий доступ восстановится)","已恢复车机导出":"Доступ авто к USB восстановлен","车机U盘未连接, 请先点「连接车机U盘」":"USB-накопитель авто не подключён, сначала нажмите «Подключить USB авто»","归档里没有可用的片段":"В архиве нет доступных фрагментов","请至少选择一路":"Выберите хотя бы одну камеру","已有合成在进行":"Сборка уже идёт","合成失败":"Не удалось собрать","已开始下载":"Загрузка начата","此浏览器不支持本机合成, 请使用打包下载":"Браузер не поддерживает сборку на устройстве, используйте скачивание архивом","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Готово","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}}}
+LANG_TABLE = {"de":{"品牌":"Marke","App ID — cli_ 开头":"App ID — beginnt mit cli_","App Secret (已保存则留空表示不修改)":"App Secret (leer lassen = unverändert)","‹ 返回":"‹ Zurück","⏳ 待写入车机U盘:":"⏳ Warten auf Schreiben auf den USB-Stick:","▶ 轻触开始同步播放":"▶ Tippen für synchrone Wiedergabe","⚙ 个性化":"⚙ Personalisieren","✅ 已写入:":"✅ Geschrieben:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"CSS-Skin-Datei oder Hintergrundbild hochladen (jpg/png/webp). Bilder im CSS über /skin-media/Dateiname einbinden.","下载":"Herunterladen","下载清晰度":"Download-Qualität","主题":"Design","也推手动保存":"Manuelle Speicherungen ebenfalls pushen","仅支持 wav/mp3":"Nur wav/mp3 unterstützt","仅限本人访问":"Nur für den Besitzer","今天":"Heute","位置":"Position","使用中":"Aktiv","侦测到物体移动":"Bewegung erkannt","侦测到碰撞/震动":"Aufprall/Erschütterung erkannt","保存失败":"Speichern fehlgeschlagen","保存设置":"Einstellungen speichern","修改密码":"Passwort ändern","全选":"Alle auswählen","全部":"Alle","全部日期":"Alle Daten","再输一次新密码":"Neues Passwort wiederholen","删除":"Löschen","刹车":"Bremse","刹车占比":"Bremsanteil","前视":"Vorne","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"Das Update lädt das neueste Programm von GitHub und mehreren Mirrors parallel, überschreibt lokale Dateien und startet den Dienst automatisch neu (ca. 5 s); Konfiguration, Aufnahmen und Anmeldedaten bleiben unberührt.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"Eine halbtransparente Zeile: Zeit/Position/Geschwindigkeit/Gang/Pedale/Bremse, verdeckt kaum","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Einzelauswahl lädt die Originaldatei direkt herunter (mit Wasserzeichen lokal komponiert); Mehrfachauswahl fügt ein Multi-View-Video zusammen. Download/ZIP-Export in der gewählten Qualität (beim ersten Mal Wartezeit durch Transkodierung).","原因":"Grund","原画":"Original","发送测试":"Test senden","叠加行车信息水印":"Fahrdaten-Wasserzeichen einblenden","右B柱":"B-Säule rechts","右前翼":"Kotflügel vorn rechts","右翼子板":"Kotflügel rechts","合成视频":"Video zusammenfügen","同步状态":"Sync-Status","后视":"Hinten","启用推送":"Push aktivieren","哨兵告警":"Sentry-Alarme","哨兵模式触发":"Sentry-Modus ausgelöst","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Bei Sentry-Auslösung werden Zeit/Position, Auslösegrund und Auslösebild an Feishu gepusht. Standardmäßig private Nachrichten über die eigene App (nur für dich sichtbar); alternativ Gruppen-Bot-webhook (für alle in der Gruppe sichtbar). Video-Push nur für private Nachrichten.","哨兵警觉":"Sentry-Wahrnehmung","回退到上一版本":"Zur vorherigen Version zurückkehren","天":"Tage","实时同步中":"Live-Sync läuft","密码":"Passwort","尝试次数过多，请 5 分钟后再试":"Zu viele Versuche, bitte in 5 Minuten erneut versuchen","展开详细数据 ⌄":"Details ausklappen ⌄","左B柱":"B-Säule links","左前翼":"Kotflügel vorn links","左翼子板":"Kotflügel links","已保存":"Gespeichert","已删除":"Gelöscht","已加入队列, 归档同步时写入车机U盘":"In Warteschlange, wird bei der Archiv-Synchronisierung auf den Auto-USB-Stick geschrieben","已同步":"Synchronisiert","已是最新":"Aktuell","延迟推送":"Push-Verzögerung","当前密码":"Aktuelles Passwort","当前版本":"Aktuelle Version","恢复车机导出":"Auto-Zugriff wiederherstellen","手动保存":"Manuelle Speicherung","打包zip":"ZIP-Paket","按喇叭保存":"Hupen-Speicherung","换个日期或点「全部」查看本分类所有事件":"Anderes Datum wählen oder \"Alle\" tippen, um alle Ereignisse dieser Kategorie zu sehen","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Empfänger: deine open_id (beginnt mit ou_) oder Feishu-Login-E-Mail","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Push-Inhalt: Cover-Karte (Auslösebild + Infos, am schnellsten)","推送内容：触发摄像头视频（可回放）":"Push-Inhalt: Video der Auslösekamera (abspielbar)","摄像头":"Kamera","收起详细数据 ⌃":"Details einklappen ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"Nach der Änderung meldet sich dieses Gerät automatisch mit dem neuen Passwort neu an; Anmeldungen auf Handy/weiteren Geräten werden sofort ungültig.","敏感信息已明文显示，注意别外发":"Sensible Daten im Klartext, beim Weitergeben aufpassen","敏感信息已隐藏（截图安全）":"Sensible Daten verborgen (screenshot-sicher)","新密码 (至少 6 位)":"Neues Passwort (mindestens 6 Zeichen)","方向盘角度":"Lenkwinkel","日期":"Datum","时间":"Zeit","昨天":"Gestern","暂无归档视频":"Noch keine archivierten Videos","暂无皮肤, 使用默认外观":"Keine Skins, Standarddarstellung aktiv","最新版本":"Neueste Version","有新版本":"Neue Version verfügbar","未标注原因":"Kein Grund angegeben","未检查":"Nicht geprüft","条":"Clips","查看链接前缀 (可选): http://你的域名:端口":"Link-Präfix (optional): http://deine-domain:port","检查中…":"Prüfe…","检查更新":"Nach Updates suchen","正在上传…":"Wird hochgeladen…","正在下载并校验新版本…":"Neue Version wird heruntergeladen und geprüft…","正在合成多画面视频":"Multi-View-Video wird erstellt","活动ID":"Ereignis-ID","浅色":"Hell","管理车机U盘镜像；连接时临时断开车机读取，3 分钟无操作自动恢复。":"Auto-USB-Stick durchsuchen und verwalten (das von Tesla geschriebene Abbild). Beim Verbinden wird das Lesen durch das Auto einige Sekunden unterbrochen; nach 5 Minuten ohne Bedienung erfolgt die Wiederherstellung automatisch.","深色":"Dunkel","清空":"Leeren","点击行车记录仪图标":"Dashcam-Symbol angetippt","片段":"Clips","用户名":"Benutzername","用户名或密码不对":"Benutzername oder Passwort falsch","画面":"Ansichten","界面语言，保存在本机浏览器":"Sprache der Oberfläche, im Browser gespeichert","登录":"Anmelden","登录状态保留":"Anmeldung gemerkt für","盒子归档存储":"Box-Archivspeicher","确定要退出登录吗？":"Wirklich abmelden?","私聊推送 — 只有我本人能看到":"Privatnachricht — nur ich kann sie sehen","秒（等片段写完再推）":"Sekunden (warten, bis Clips fertig geschrieben sind)","秒（从触发前 5 秒开始截）":"Sekunden (beginnt 5 s vor Auslösung)","立即升级":"Jetzt aktualisieren","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"Gruppen-Bot-webhook (nur für Gruppen-Push): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Gruppen-Bot — für alle in der Gruppe sichtbar","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Speichern im Dashcam-Menü","视频时长":"Videolänge","视频清晰度：360p（约 1.8MB / 30 秒）":"Videoqualität: 360p (ca. 1,8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Videoqualität: 480p (ca. 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Videoqualität: 720p (ca. 5MB / 30 s)","触发原因":"Auslösegrund","设为锁车音":"Als Verriegelungston festlegen","设备正在拼接各路画面, 请勿关闭页面":"Ansichten werden zusammengefügt, Seite nicht schließen","设置":"Einstellungen","该筛选下暂无事件":"Keine Ereignisse für diesen Filter","跳转":"Los","车机U盘未连接":"Auto-USB-Stick nicht verbunden","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"Nach der Aufnahme im Auto übernimmt die Archiv-Synchronisierung die Videos automatisch (Spiegelung benötigt 10 Min. Leerlauf)","车机要求单个音频 <1MB, 请裁剪后重试":"Das Auto verlangt Audio <1MB, bitte kürzen und erneut versuchen","车载U盘存储":"USB-Stick-Speicher","车门拉动":"Türzug","车门被拉动":"Tür bewegt","载入中…":"Wird geladen…","连接车机U盘":"Auto-USB-Stick verbinden","退出登录":"Abmelden","选择日期…":"Datum wählen…","选择要导出的画面":"Ansichten für den Export wählen","选择语言":"Sprache wählen","遭遇袭击":"Aufprall","遭遇袭击 (紧急报警)":"Aufprall (Notruf)","锁车音":"Verriegelungston","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Verriegelungston muss WAV sein (mp3 nur als Boombox-Sound)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Verriegelungston erfordert WAV 44.1kHz 16-bit <1MB 1–5 s; LockChime.wav kommt ins Stammverzeichnis des Auto-USB-Sticks, andere mp3/wav werden als Boombox-Sounds in den Ordner Boombox/ geschrieben. Dateien werden bei der Archiv-Synchronisierung auf den USB-Stick geschrieben.","门把手被拉动":"Türgriff gezogen","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ Datei in den aktuellen Ordner hochladen (beliebiger Typ, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Skin-Datei hochladen (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Audio hochladen (wav/mp3, <1MB)","🌐 语言":"🌐 Sprache","🎨 网页背景":"🎨 Skin","👁 显示":"👁 Anzeigen","📂 文件":"📂 Dateien","🔄 更新":"🔄 Update","🔊 锁车语音":"🔊 Verriegelungston","🔑 账号":"🔑 Konto","🔔 推送":"🔔 Push","🗄 归档区":"🗄 Archivbereich","🙈 隐藏":"🙈 Ausblenden","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry Viewer","🚗 车机U盘":"🚗 Auto-USB-Stick","归档":"Archiv","待确认":"Ausstehend","同步服务未运行":"Synchronisierungsdienst läuft nicht","路画面":"Kanalansicht","最近一次":"Letzter Lauf","未启用":"Nicht aktiviert","已启用私聊推送, 等下一个哨兵事件":"Direktnachrichten aktiviert, warte auf das nächste Sentry-Ereignis","已启用, 但接收人/应用凭据未配全":"Aktiviert, aber Empfänger-/App-Zugangsdaten unvollständig","读取设置失败":"Einstellungen konnten nicht geladen werden","私聊需要 App ID / Secret + 接收人":"Direktnachrichten benötigen App ID / Secret + Empfänger","请先填群机器人 webhook":"Bitte zuerst den Gruppenbot-Webhook eintragen","保存中…":"Speichern…","发送失败":"Senden fehlgeschlagen","正在发送测试卡片…":"Testkarte wird gesendet…","当前未开启登录保护, 设置密码后即开启":"Anmeldeschutz ist aus, mit einem Passwort wird er aktiviert","新密码至少 6 位":"Neues Passwort mindestens 6 Zeichen","两次输入的新密码不一致":"Die neuen Passwörter stimmen nicht überein","提交中…":"Wird übermittelt…","空目录":"Leerer Ordner","正在连接 GitHub…":"Verbindung zu GitHub…","检查失败":"Prüfung fehlgeschlagen","连不上 GitHub":"GitHub nicht erreichbar","(可稍后重试)":"(später erneut versuchen)","来源":"Quelle","升级失败":"Upgrade fehlgeschlagen","原密码不对":"Aktuelles Passwort ist falsch","修改失败":"Änderung fehlgeschlagen","上传失败":"Upload fehlgeschlagen","密码已更新, 其它设备需要重新登录":"Passwort aktualisiert, andere Geräte müssen sich neu anmelden","仅支持 css/jpg/png/webp":"Nur css/jpg/png/webp unterstützt","皮肤已上传并应用":"Skin hochgeladen und angewendet","文件超过 100MB 上限":"Datei überschreitet das Limit von 100 MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"USB-Stick im Fahrzeug verbunden (Fahrzeugzugriff vorübergehend getrennt, automatische Wiederherstellung nach 5 Minuten Inaktivität)","已恢复车机导出":"Fahrzeugexport wiederhergestellt","车机U盘未连接, 请先点「连接车机U盘」":"USB-Stick im Fahrzeug nicht verbunden, bitte zuerst 「USB-Stick im Fahrzeug verbinden」 antippen","归档里没有可用的片段":"Keine verwendbaren Clips im Archiv","请至少选择一路":"Bitte mindestens einen Kanal auswählen","已有合成在进行":"Zusammenführung läuft bereits","合成失败":"Zusammenführung fehlgeschlagen","已开始下载":"Download gestartet","此浏览器不支持本机合成, 请使用打包下载":"Dieser Browser unterstützt keine lokale Zusammenführung, bitte den Paket-Download verwenden","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Zusammenfügen fertig","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"en":{"品牌":"Brand","App ID — cli_ 开头":"App ID — starts with cli_","App Secret (已保存则留空表示不修改)":"App Secret (leave blank to keep current)","‹ 返回":"‹ Back","⏳ 待写入车机U盘:":"⏳ Pending write to car USB:","▶ 轻触开始同步播放":"▶ Tap to start synced playback","⚙ 个性化":"⚙ Personalize","✅ 已写入:":"✅ Written:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Upload a CSS skin file or background image (jpg/png/webp). Reference images in CSS as /skin-media/filename.","下载":"Download","下载清晰度":"Download quality","主题":"Theme","也推手动保存":"Also push manual saves","仅支持 wav/mp3":"Only wav/mp3 supported","仅限本人访问":"Owner access only","今天":"Today","位置":"Location","使用中":"Active","侦测到物体移动":"Object movement detected","侦测到碰撞/震动":"Impact/vibration detected","保存失败":"Save failed","保存设置":"Save settings","修改密码":"Change password","全选":"Select all","全部":"All","全部日期":"All dates","再输一次新密码":"Repeat new password","删除":"Delete","刹车":"Brake","刹车占比":"Brake %","前视":"Front","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"The upgrade fetches the latest build from GitHub and multiple mirrors in parallel, overwrites local files and restarts the service automatically (about 5 s); configs, recordings and login info are unaffected.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"Single semi-transparent line: time/location/speed/gear/throttle/brake, barely covers the view","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Single-select downloads the original file directly (with watermark it composites locally); multi-select merges one multi-view video. Downloads/zips export at the selected quality (first time may wait for transcoding).","原因":"Reason","原画":"Original","发送测试":"Send test","叠加行车信息水印":"Overlay driving data watermark","右B柱":"Right B-pillar","右前翼":"Right front fender","右翼子板":"Right fender","合成视频":"Merge video","同步状态":"Sync status","后视":"Rear","启用推送":"Enable push","哨兵告警":"Sentry alerts","哨兵模式触发":"Sentry mode triggered","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"When Sentry triggers, pushes time/location, trigger reason and the trigger frame to Feishu. Defaults to private messages via your own app (only you can see them); you can also switch to a group bot webhook (visible to the whole group). Video push works for private messages only.","哨兵警觉":"Sentry aware","回退到上一版本":"Roll back to previous version","天":"days","实时同步中":"Live syncing","密码":"Password","尝试次数过多，请 5 分钟后再试":"Too many attempts, try again in 5 minutes","展开详细数据 ⌄":"Show details ⌄","左B柱":"Left B-pillar","左前翼":"Left front fender","左翼子板":"Left fender","已保存":"Saved","已删除":"Deleted","已加入队列, 归档同步时写入车机U盘":"Queued, will be written to car USB during archive sync","已同步":"Synced","已是最新":"Up to date","延迟推送":"Push delay","当前密码":"Current password","当前版本":"Current version","恢复车机导出":"Restore car access","手动保存":"Manual save","打包zip":"Zip download","按喇叭保存":"Horn save","换个日期或点「全部」查看本分类所有事件":"Try another date or tap \"All\" to see all events in this category","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Recipient: your open_id (starts with ou_) or Feishu login email","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Push content: cover card (trigger frame + info, fastest)","推送内容：触发摄像头视频（可回放）":"Push content: trigger camera video (playable)","摄像头":"Camera","收起详细数据 ⌃":"Hide details ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"After the change, this device logs back in with the new password automatically; login sessions on phones/other devices are invalidated immediately.","敏感信息已明文显示，注意别外发":"Sensitive info shown in plain text, be careful when sharing","敏感信息已隐藏（截图安全）":"Sensitive info hidden (screenshot-safe)","新密码 (至少 6 位)":"New password (at least 6 characters)","方向盘角度":"Steering angle","日期":"Date","时间":"Time","昨天":"Yesterday","暂无归档视频":"No archived videos yet","暂无皮肤, 使用默认外观":"No skins, using the default look","最新版本":"Latest version","有新版本":"New version available","未标注原因":"No reason tagged","未检查":"Not checked","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"View link prefix (optional): http://your-domain:port","检查中…":"Checking…","检查更新":"Check for updates","正在上传…":"Uploading…","正在下载并校验新版本…":"Downloading and verifying new version…","正在合成多画面视频":"Compositing multi-view video","活动ID":"Event ID","浅色":"Light","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Browse and manage the car USB drive (the mirror written by Tesla). Connecting briefly interrupts car read access for a few seconds; it auto-restores after 5 minutes of inactivity.","深色":"Dark","清空":"Clear","点击行车记录仪图标":"Dashcam icon tapped","片段":"Clips","用户名":"Username","用户名或密码不对":"Wrong username or password","画面":"Views","界面语言，保存在本机浏览器":"UI language, saved in this browser","登录":"Log in","登录状态保留":"Login remembered for","盒子归档存储":"Box archive storage","确定要退出登录吗？":"Are you sure you want to log out?","私聊推送 — 只有我本人能看到":"Direct message — only I can see it","秒（等片段写完再推）":"seconds (wait for clips to finish writing)","秒（从触发前 5 秒开始截）":"seconds (starts 5 s before trigger)","立即升级":"Upgrade now","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"Group bot webhook (group push only): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Group bot — everyone in the group can see it","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Dashcam menu save","视频时长":"Clip length","视频清晰度：360p（约 1.8MB / 30 秒）":"Video quality: 360p (~1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Video quality: 480p (~3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Video quality: 720p (~5MB / 30 s)","触发原因":"Trigger reason","设为锁车音":"Set as lock chime","设备正在拼接各路画面, 请勿关闭页面":"Stitching camera views, do not close this page","设置":"Settings","该筛选下暂无事件":"No events for this filter","跳转":"Go","车机U盘未连接":"Car USB not connected","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"After the car records, archive sync pulls in videos automatically (mirror needs 10 min idle)","车机要求单个音频 <1MB, 请裁剪后重试":"Car requires each audio file <1MB, trim it and retry","车载U盘存储":"USB drive storage","车门拉动":"Door pull","车门被拉动":"Door pulled","载入中…":"Loading…","连接车机U盘":"Connect car USB","退出登录":"Log out","选择日期…":"Pick a date…","选择要导出的画面":"Select views to export","选择语言":"Select language","遭遇袭击":"Impact","遭遇袭击 (紧急报警)":"Impact (panic alarm)","锁车音":"Lock chime","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Lock chime must be WAV (mp3 only works as a Boombox sound)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Lock chime requires WAV 44.1kHz 16-bit <1MB 1–5 s; LockChime.wav goes to the root of the car USB drive, other mp3/wav files are written to the Boombox/ folder as Boombox sounds. Files are written to the car USB during archive sync.","门把手被拉动":"Door handle pulled","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ Upload file to current folder (any type, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Upload skin file (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Upload audio (wav/mp3, <1MB)","🌐 语言":"🌐 Language","🎨 网页背景":"🎨 Skin","👁 显示":"👁 Show","📂 文件":"📂 Files","🔄 更新":"🔄 Update","🔊 锁车语音":"🔊 Lock chime","🔑 账号":"🔑 Account","🔔 推送":"🔔 Push","🗄 归档区":"🗄 Archive area","🙈 隐藏":"🙈 Hide","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry Viewer","🚗 车机U盘":"🚗 Car USB","归档":"Archive","待确认":"Pending","同步服务未运行":"Sync service not running","路画面":"Channel view","最近一次":"Last run","未启用":"Not enabled","已启用私聊推送, 等下一个哨兵事件":"Direct messages enabled, waiting for the next Sentry event","已启用, 但接收人/应用凭据未配全":"Enabled, but recipient/app credentials are incomplete","读取设置失败":"Failed to load settings","私聊需要 App ID / Secret + 接收人":"Direct messages need App ID / Secret + recipient","请先填群机器人 webhook":"Fill in the group bot webhook first","保存中…":"Saving…","发送失败":"Send failed","正在发送测试卡片…":"Sending test card…","当前未开启登录保护, 设置密码后即开启":"Login protection is off, set a password to enable it","新密码至少 6 位":"New password must be at least 6 characters","两次输入的新密码不一致":"New passwords do not match","提交中…":"Submitting…","空目录":"Empty folder","正在连接 GitHub…":"Connecting to GitHub…","检查失败":"Check failed","连不上 GitHub":"Cannot reach GitHub","(可稍后重试)":"(you can retry later)","来源":"Source","升级失败":"Upgrade failed","原密码不对":"Current password is incorrect","修改失败":"Update failed","上传失败":"Upload failed","密码已更新, 其它设备需要重新登录":"Password updated, other devices need to sign in again","仅支持 css/jpg/png/webp":"Only css/jpg/png/webp supported","皮肤已上传并应用":"Skin uploaded and applied","文件超过 100MB 上限":"File exceeds the 100 MB limit","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Car USB drive connected (car access temporarily released, auto-restores after 5 minutes idle)","已恢复车机导出":"Car export restored","车机U盘未连接, 请先点「连接车机U盘」":"Car USB drive not connected, tap 「Connect car USB drive」 first","归档里没有可用的片段":"No usable clips in the archive","请至少选择一路":"Select at least one channel","已有合成在进行":"A merge is already in progress","合成失败":"Merge failed","已开始下载":"Download started","此浏览器不支持本机合成, 请使用打包下载":"This browser does not support local merging, use the packaged download","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Merge complete","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"es":{"品牌":"Marca","App ID — cli_ 开头":"App ID — empieza por cli_","App Secret (已保存则留空表示不修改)":"App Secret (déjalo vacío para no cambiarlo)","‹ 返回":"‹ Volver","⏳ 待写入车机U盘:":"⏳ Pendiente de escribir en el USB del coche:","▶ 轻触开始同步播放":"▶ Toca para iniciar la reproducción sincronizada","⚙ 个性化":"⚙ Personalización","✅ 已写入:":"✅ Escritos:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Sube un archivo de skin CSS o una imagen de fondo (jpg/png/webp). Para las imágenes en el CSS usa /skin-media/nombrearchivo.","下载":"Descargar","下载清晰度":"Calidad de descarga","主题":"Tema","也推手动保存":"También los guardados manuales","仅支持 wav/mp3":"Solo wav/mp3","仅限本人访问":"Acceso solo para el propietario","今天":"Hoy","位置":"Ubicación","使用中":"En uso","侦测到物体移动":"Movimiento detectado","侦测到碰撞/震动":"Colisión/vibración detectada","保存失败":"Error al guardar","保存设置":"Guardar ajustes","修改密码":"Cambiar contraseña","全选":"Seleccionar todo","全部":"Todos","全部日期":"Todas las fechas","再输一次新密码":"Repite la nueva contraseña","删除":"Eliminar","刹车":"Freno","刹车占比":"Porcentaje de freno","前视":"Delantera","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"La actualización descarga la última versión en paralelo desde GitHub y varios espejos, sobrescribe los archivos locales y reinicia el servicio (unos 5 s); la configuración, las grabaciones y el acceso no se ven afectados.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"Una línea semitransparente: hora/ubicación/velocidad/marcha/acelerador/freno, apenas tapa la imagen","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Con una sola selección descargas el archivo original (con marca de agua se compone en local); con varias se crea un único vídeo multivista. La descarga y el zip se exportan en la calidad elegida (la primera vez hay que esperar la transcodificación).","原因":"Motivo","原画":"Original","发送测试":"Enviar prueba","叠加行车信息水印":"Añadir marca de agua con datos de conducción","右B柱":"Pilar B der.","右前翼":"Aleta delantera der.","右翼子板":"Aleta der.","合成视频":"Unir vídeo","同步状态":"Estado de sync","后视":"Trasera","启用推送":"Activar notificaciones","哨兵告警":"Alertas Centinela","哨兵模式触发":"Activación del Centinela","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Cuando salta el Centinela envía a Feishu la hora/ubicación/causa y el fotograma del aviso. Por defecto usa la app privada (solo lo ves tú); también puedes cambiar al webhook de un bot de grupo (lo ve todo el grupo). El push de vídeo solo funciona en privado.","哨兵警觉":"Alerta centinela","回退到上一版本":"Volver a la versión anterior","天":"días","实时同步中":"Sincronizando en vivo","密码":"Contraseña","尝试次数过多，请 5 分钟后再试":"Demasiados intentos, inténtalo en 5 minutos","展开详细数据 ⌄":"Mostrar datos detallados ⌄","左B柱":"Pilar B izq.","左前翼":"Aleta delantera izq.","左翼子板":"Aleta izq.","已保存":"Guardado","已删除":"Eliminado","已加入队列, 归档同步时写入车机U盘":"En cola, se escribirá en el USB del coche al sincronizar el archivo","已同步":"Sincronizado","已是最新":"Ya está actualizado","延迟推送":"Push retrasado","当前密码":"Contraseña actual","当前版本":"Versión actual","恢复车机导出":"Restaurar acceso del coche","手动保存":"Guardados manuales","打包zip":"Crear zip","按喇叭保存":"Guardado con claxon","换个日期或点「全部」查看本分类所有事件":"Cambia la fecha o toca «Todos» para ver todos los eventos de la categoría","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Destinatario: tu open_id (empieza por ou_) o el correo de acceso a Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Contenido: tarjeta de portada (fotograma del aviso + info, lo más rápido)","推送内容：触发摄像头视频（可回放）":"Contenido: vídeo de la cámara que lo activó (reproducible)","摄像头":"Cámara","收起详细数据 ⌃":"Ocultar datos detallados ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"Tras el cambio, este dispositivo inicia sesión con la nueva contraseña; las sesiones del móvil y otros dispositivos se cierran al instante.","敏感信息已明文显示，注意别外发":"Datos sensibles a la vista, no los compartas","敏感信息已隐藏（截图安全）":"Datos sensibles ocultos (seguro para capturas)","新密码 (至少 6 位)":"Nueva contraseña (mínimo 6 caracteres)","方向盘角度":"Ángulo de dirección","日期":"Fecha","时间":"Hora","昨天":"Ayer","暂无归档视频":"No hay vídeos archivados","暂无皮肤, 使用默认外观":"Sin skins, aspecto predeterminado","最新版本":"Última versión","有新版本":"Nueva versión disponible","未标注原因":"Motivo no indicado","未检查":"Sin comprobar","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"Prefijo del enlace de vista (opcional): http://tu-dominio:puerto","检查中…":"Comprobando…","检查更新":"Buscar actualizaciones","正在上传…":"Subiendo…","正在下载并校验新版本…":"Descargando y verificando la nueva versión…","正在合成多画面视频":"Creando vídeo multivista","活动ID":"ID del evento","浅色":"Claro","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Explora y gestiona el USB del coche (la copia que escribe Tesla). Al conectar, el coche pierde el acceso unos segundos; se restaura tras 5 minutos sin actividad.","深色":"Oscuro","清空":"Deseleccionar todo","点击行车记录仪图标":"Toque en el icono Dashcam","片段":"Clips","用户名":"Usuario","用户名或密码不对":"Usuario o contraseña incorrectos","画面":"Vistas","界面语言，保存在本机浏览器":"Idioma de la interfaz, guardado en este navegador","登录":"Iniciar sesión","登录状态保留":"Mantener la sesión","盒子归档存储":"Espacio de archivo del box","确定要退出登录吗？":"¿Seguro que quieres cerrar sesión?","私聊推送 — 只有我本人能看到":"Push privado — solo lo ves tú","秒（等片段写完再推）":"segundos (espera a que se escriban los clips)","秒（从触发前 5 秒开始截）":"segundos (desde 5 s antes del aviso)","立即升级":"Actualizar ahora","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook del bot de grupo (solo para push de grupo): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Bot de grupo — lo ve todo el grupo","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Guardado desde el menú Dashcam","视频时长":"Duración del vídeo","视频清晰度：360p（约 1.8MB / 30 秒）":"Calidad de vídeo: 360p (unos 1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Calidad de vídeo: 480p (unos 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Calidad de vídeo: 720p (unos 5MB / 30 s)","触发原因":"Causa de activación","设为锁车音":"Usar como sonido al cerrar","设备正在拼接各路画面, 请勿关闭页面":"El dispositivo está uniendo las vistas, no cierres la página","设置":"Ajustes","该筛选下暂无事件":"No hay eventos con este filtro","跳转":"Ir","车机U盘未连接":"USB del coche no conectado","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"Tras grabar el coche, la sincronización del archivo recoge los vídeos (el espejo debe estar inactivo 10 minutos)","车机要求单个音频 <1MB, 请裁剪后重试":"El coche exige audio <1MB, recorta el archivo e inténtalo de nuevo","车载U盘存储":"Espacio USB del coche","车门拉动":"Puerta forzada","车门被拉动":"Puerta manipulada","载入中…":"Cargando…","连接车机U盘":"Conectar USB del coche","退出登录":"Cerrar sesión","选择日期…":"Elegir fecha…","选择要导出的画面":"Elige las vistas que quieres exportar","选择语言":"Elegir idioma","遭遇袭击":"Agresión","遭遇袭击 (紧急报警)":"Agresión (alarma de emergencia)","锁车音":"Sonido al cerrar","锁车音必须是 WAV (mp3 只能当喇叭音效)":"El sonido al cerrar debe ser WAV (mp3 solo como efecto de claxon)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"El sonido al cerrar debe ser WAV 44.1kHz 16-bit <1MB 1~5 s; LockChime.wav se escribe en la raíz del USB del coche y los demás mp3/wav como efectos de Boombox en la carpeta Boombox/. Los archivos se escriben en el USB del coche al sincronizar el archivo.","门把手被拉动":"Manilla accionada","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ Subir archivo a la carpeta actual (cualquier tipo, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Subir archivo de skin (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Subir audio (wav/mp3, <1MB)","🌐 语言":"🌐 Idioma","🎨 网页背景":"🎨 Apariencia","👁 显示":"👁 Mostrar","📂 文件":"📂 Archivos","🔄 更新":"🔄 Actualización","🔊 锁车语音":"🔊 Sonido al cerrar","🔑 账号":"🔑 Cuenta","🔔 推送":"🔔 Notificaciones","🗄 归档区":"🗄 Archivo","🙈 隐藏":"🙈 Ocultar","🚗 特斯拉哨兵查看器":"🚗 Visor Centinela Tesla","🚗 车机U盘":"🚗 USB del coche","归档":"Archivo","待确认":"Pendiente de confirmar","同步服务未运行":"Servicio de sincronización no activo","路画面":"Vista de canal","最近一次":"Última vez","未启用":"No activado","已启用私聊推送, 等下一个哨兵事件":"Avisos privados activados, esperando el próximo evento Centinela","已启用, 但接收人/应用凭据未配全":"Activado, pero faltan destinatarios o credenciales de la app","读取设置失败":"No se pudo leer la configuración","私聊需要 App ID / Secret + 接收人":"Los avisos privados requieren App ID / Secret + destinatario","请先填群机器人 webhook":"Primero rellena el webhook del bot de grupo","保存中…":"Guardando…","发送失败":"Error al enviar","正在发送测试卡片…":"Enviando tarjeta de prueba…","当前未开启登录保护, 设置密码后即开启":"Protección de acceso desactivada: se activa al definir una contraseña","新密码至少 6 位":"La nueva contraseña debe tener al menos 6 caracteres","两次输入的新密码不一致":"Las contraseñas nuevas no coinciden","提交中…":"Enviando…","空目录":"Carpeta vacía","正在连接 GitHub…":"Conectando con GitHub…","检查失败":"Error en la comprobación","连不上 GitHub":"No se puede conectar con GitHub","(可稍后重试)":"(puedes reintentarlo más tarde)","来源":"Origen","升级失败":"Error en la actualización","原密码不对":"La contraseña actual es incorrecta","修改失败":"Error al modificar","上传失败":"Error al subir","密码已更新, 其它设备需要重新登录":"Contraseña actualizada, los demás dispositivos deben volver a iniciar sesión","仅支持 css/jpg/png/webp":"Solo css/jpg/png/webp","皮肤已上传并应用":"Tema subido y aplicado","文件超过 100MB 上限":"El archivo supera el límite de 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Memoria USB del coche conectada (lectura del coche interrumpida, se restaura automáticamente tras 5 minutos sin actividad)","已恢复车机导出":"Exportación del coche restaurada","车机U盘未连接, 请先点「连接车机U盘」":"Memoria USB del coche no conectada, pulsa antes «Conectar memoria USB del coche»","归档里没有可用的片段":"No hay clips disponibles en el archivo","请至少选择一路":"Selecciona al menos un canal","已有合成在进行":"Ya hay una composición en curso","合成失败":"Error en la composición","已开始下载":"Descarga iniciada","此浏览器不支持本机合成, 请使用打包下载":"Este navegador no admite la composición local, usa la descarga empaquetada","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Unión completada","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"fr":{"品牌":"Marque","App ID — cli_ 开头":"App ID — commence par cli_","App Secret (已保存则留空表示不修改)":"App Secret (laisser vide pour ne pas modifier)","‹ 返回":"‹ Retour","⏳ 待写入车机U盘:":"⏳ En attente d'écriture sur l'USB :","▶ 轻触开始同步播放":"▶ Touchez pour lancer la lecture synchro","⚙ 个性化":"⚙ Personnalisation","✅ 已写入:":"✅ Écrit :","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Chargez un fichier de skin CSS ou une image de fond (jpg/png/webp). Dans le CSS, référencez les images via /skin-media/nomfichier.","下载":"Télécharger","下载清晰度":"Qualité de téléchargement","主题":"Thème","也推手动保存":"Notifier aussi les enregistrements manuels","仅支持 wav/mp3":"Formats acceptés : wav/mp3","仅限本人访问":"Accès réservé au propriétaire","今天":"Aujourd'hui","位置":"Position","使用中":"Actif","侦测到物体移动":"Mouvement détecté","侦测到碰撞/震动":"Impact/vibration détecté","保存失败":"Échec de l'enregistrement","保存设置":"Enregistrer les réglages","修改密码":"Modifier le mot de passe","全选":"Tout sélectionner","全部":"Tout","全部日期":"Toutes les dates","再输一次新密码":"Ressaisir le nouveau mot de passe","删除":"Supprimer","刹车":"Frein","刹车占比":"% de freinage","前视":"Avant","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"La mise à jour récupère la dernière version depuis GitHub et plusieurs miroirs en parallèle, remplace les fichiers locaux et redémarre le service automatiquement (environ 5 s) ; configuration, enregistrements et connexion restent inchangés.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"Ligne semi-transparente : heure/position/vitesse/rapport/pédale/frein, gêne à peine la vue","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Sélection simple : téléchargement du fichier original (avec filigrane, composition locale) ; sélection multiple : fusion en une vidéo multi-vues. Téléchargement/zip exportés à la qualité choisie (première fois : attente de transcodage).","原因":"Motif","原画":"Originale","发送测试":"Envoyer un test","叠加行车信息水印":"Incruster les infos de conduite","右B柱":"Montant B droit","右前翼":"Aile avant droite","右翼子板":"Aile droite","合成视频":"Fusionner en vidéo","同步状态":"État de synchronisation","后视":"Arrière","启用推送":"Activer les notifications","哨兵告警":"Alertes Sentry","哨兵模式触发":"Mode Sentry déclenché","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Au déclenchement Sentry, envoie heure/position, motif de déclenchement et image du déclenchement vers Feishu. Par défaut, messages privés via votre propre app (visibles par vous seul) ; sinon webhook de bot de groupe (visible par tout le groupe). L'envoi vidéo fonctionne uniquement en privé.","哨兵警觉":"Vigilance Sentry","回退到上一版本":"Revenir à la version précédente","天":"jours","实时同步中":"Synchro en cours","密码":"Mot de passe","尝试次数过多，请 5 分钟后再试":"Trop de tentatives, réessayez dans 5 minutes","展开详细数据 ⌄":"Déplier les détails ⌄","左B柱":"Montant B gauche","左前翼":"Aile avant gauche","左翼子板":"Aile gauche","已保存":"Enregistré","已删除":"Supprimé","已加入队列, 归档同步时写入车机U盘":"En file d'attente, écrit sur l'USB voiture lors de la synchro d'archive","已同步":"Synchronisé","已是最新":"À jour","延迟推送":"Délai d'envoi","当前密码":"Mot de passe actuel","当前版本":"Version actuelle","恢复车机导出":"Restaurer l'accès voiture","手动保存":"Enregistrement manuel","打包zip":"Archive zip","按喇叭保存":"Enregistrement au klaxon","换个日期或点「全部」查看本分类所有事件":"Choisissez une autre date ou touchez « Tout » pour voir tous les événements de cette catégorie","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Destinataire : votre open_id (commence par ou_) ou e-mail de connexion Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Contenu : carte de couverture (image du déclenchement + infos, le plus rapide)","推送内容：触发摄像头视频（可回放）":"Contenu : vidéo de la caméra de déclenchement (lecture possible)","摄像头":"Caméra","收起详细数据 ⌃":"Réduire les détails ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"Après la modification, cet appareil se reconnecte automatiquement avec le nouveau mot de passe ; les sessions sur mobile/autres appareils sont immédiatement invalidées.","敏感信息已明文显示，注意别外发":"Infos sensibles en clair, attention au partage","敏感信息已隐藏（截图安全）":"Infos sensibles masquées (sûr pour captures)","新密码 (至少 6 位)":"Nouveau mot de passe (6 caractères minimum)","方向盘角度":"Angle du volant","日期":"Date","时间":"Heure","昨天":"Hier","暂无归档视频":"Aucune vidéo archivée","暂无皮肤, 使用默认外观":"Aucun skin, apparence par défaut","最新版本":"Dernière version","有新版本":"Nouvelle version disponible","未标注原因":"Motif non renseigné","未检查":"Non vérifié","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"Préfixe du lien de visualisation (optionnel) : http://votre-domaine:port","检查中…":"Vérification…","检查更新":"Rechercher des mises à jour","正在上传…":"Envoi en cours…","正在下载并校验新版本…":"Téléchargement et vérification de la nouvelle version…","正在合成多画面视频":"Fusion de la vidéo multi-vues","活动ID":"ID d'événement","浅色":"Clair","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Parcourez et gérez l'USB voiture (le miroir écrit par Tesla). La connexion interrompt brièvement la lecture par la voiture quelques secondes ; restauration automatique après 5 minutes d'inactivité.","深色":"Sombre","清空":"Vider","点击行车记录仪图标":"Icône dashcam touchée","片段":"Clips","用户名":"Nom d'utilisateur","用户名或密码不对":"Nom d'utilisateur ou mot de passe incorrect","画面":"Vues","界面语言，保存在本机浏览器":"Langue de l'interface, mémorisée dans ce navigateur","登录":"Se connecter","登录状态保留":"Connexion conservée","盒子归档存储":"Stockage archive Box","确定要退出登录吗？":"Voulez-vous vraiment vous déconnecter ?","私聊推送 — 只有我本人能看到":"Message privé — visible uniquement par moi","秒（等片段写完再推）":"secondes (attendre la fin d'écriture des clips)","秒（从触发前 5 秒开始截）":"secondes (commence 5 s avant le déclenchement)","立即升级":"Mettre à jour maintenant","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"Webhook du bot de groupe (groupes uniquement) : https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Bot de groupe — visible par tous dans le groupe","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Enregistrement via menu dashcam","视频时长":"Durée de la vidéo","视频清晰度：360p（约 1.8MB / 30 秒）":"Qualité vidéo : 360p (~1,8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Qualité vidéo : 480p (~3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Qualité vidéo : 720p (~5MB / 30 s)","触发原因":"Motif de déclenchement","设为锁车音":"Définir comme son de verrouillage","设备正在拼接各路画面, 请勿关闭页面":"Assemblage des vues en cours, ne fermez pas la page","设置":"Paramètres","该筛选下暂无事件":"Aucun événement pour ce filtre","跳转":"Aller","车机U盘未连接":"USB voiture non connecté","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"Après enregistrement par la voiture, la synchro d'archive importe les vidéos automatiquement (le miroir doit être inactif 10 min)","车机要求单个音频 <1MB, 请裁剪后重试":"La voiture exige un audio <1MB, raccourcissez et réessayez","车载U盘存储":"Stockage USB embarqué","车门拉动":"Tirage de portière","车门被拉动":"Portière manipulée","载入中…":"Chargement…","连接车机U盘":"Connecter l'USB voiture","退出登录":"Se déconnecter","选择日期…":"Choisir une date…","选择要导出的画面":"Choisir les vues à exporter","选择语言":"Choisir la langue","遭遇袭击":"Impact","遭遇袭击 (紧急报警)":"Impact (alarme d'urgence)","锁车音":"Son de verrouillage","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Le son de verrouillage doit être WAV (mp3 réservé aux sons Boombox)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Le son de verrouillage exige WAV 44.1kHz 16-bit <1MB 1 à 5 s ; LockChime.wav va à la racine de l'USB voiture, les autres mp3/wav sont écrits dans le dossier Boombox/ comme sons Boombox. Les fichiers sont écrits sur l'USB voiture lors de la synchro d'archive.","门把手被拉动":"Poignée tirée","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ Charger un fichier ici (tout type, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Charger un fichier de skin (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Charger un audio (wav/mp3, <1MB)","🌐 语言":"🌐 Langue","🎨 网页背景":"🎨 Habillage","👁 显示":"👁 Afficher","📂 文件":"📂 Fichiers","🔄 更新":"🔄 Mise à jour","🔊 锁车语音":"🔊 Son de verrouillage","🔑 账号":"🔑 Compte","🔔 推送":"🔔 Notifications","🗄 归档区":"🗄 Zone d'archive","🙈 隐藏":"🙈 Masquer","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry Viewer","🚗 车机U盘":"🚗 USB voiture","归档":"Archives","待确认":"En attente","同步服务未运行":"Service de synchronisation inactif","路画面":"Vue par canal","最近一次":"Dernière exécution","未启用":"Non activé","已启用私聊推送, 等下一个哨兵事件":"Messages privés activés, en attente du prochain événement Sentry","已启用, 但接收人/应用凭据未配全":"Activé, mais destinataire/identifiants d'application incomplets","读取设置失败":"Échec du chargement des paramètres","私聊需要 App ID / Secret + 接收人":"Les messages privés nécessitent App ID / Secret + destinataire","请先填群机器人 webhook":"Renseignez d'abord le webhook du bot de groupe","保存中…":"Enregistrement…","发送失败":"Échec de l'envoi","正在发送测试卡片…":"Envoi de la carte de test…","当前未开启登录保护, 设置密码后即开启":"La protection de connexion est désactivée, définissez un mot de passe pour l'activer","新密码至少 6 位":"Nouveau mot de passe : 6 caractères minimum","两次输入的新密码不一致":"Les nouveaux mots de passe ne correspondent pas","提交中…":"Envoi…","空目录":"Dossier vide","正在连接 GitHub…":"Connexion à GitHub…","检查失败":"Échec de la vérification","连不上 GitHub":"GitHub inaccessible","(可稍后重试)":"(réessayez plus tard)","来源":"Source","升级失败":"Échec de la mise à niveau","原密码不对":"Mot de passe actuel incorrect","修改失败":"Échec de la modification","上传失败":"Échec du téléversement","密码已更新, 其它设备需要重新登录":"Mot de passe mis à jour, les autres appareils doivent se reconnecter","仅支持 css/jpg/png/webp":"Seuls css/jpg/png/webp sont pris en charge","皮肤已上传并应用":"Skin téléversé et appliqué","文件超过 100MB 上限":"Le fichier dépasse la limite de 100 Mo","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Clé USB du véhicule connectée (accès véhicule temporairement libéré, rétablissement automatique après 5 minutes d'inactivité)","已恢复车机导出":"Export véhicule rétabli","车机U盘未连接, 请先点「连接车机U盘」":"Clé USB du véhicule non connectée, touchez d'abord 「Connecter la clé USB du véhicule」","归档里没有可用的片段":"Aucun clip utilisable dans les archives","请至少选择一路":"Sélectionnez au moins un canal","已有合成在进行":"Une fusion est déjà en cours","合成失败":"Échec de la fusion","已开始下载":"Téléchargement démarré","此浏览器不支持本机合成, 请使用打包下载":"Ce navigateur ne prend pas en charge la fusion locale, utilisez le téléchargement groupé","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Fusion terminée","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"it":{"品牌":"Marchio","App ID — cli_ 开头":"App ID — inizia con cli_","App Secret (已保存则留空表示不修改)":"App Secret (lascia vuoto per non modificarlo)","‹ 返回":"‹ Indietro","⏳ 待写入车机U盘:":"⏳ Da scrivere sull'USB dell'auto:","▶ 轻触开始同步播放":"▶ Tocca per avviare la riproduzione sincronizzata","⚙ 个性化":"⚙ Personalizzazione","✅ 已写入:":"✅ Scritti:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Carica un file skin CSS o un'immagine di sfondo (jpg/png/webp). Per le immagini nei CSS usa /skin-media/nomefile.","下载":"Scarica","下载清晰度":"Qualità download","主题":"Tema","也推手动保存":"Anche i salvataggi manuali","仅支持 wav/mp3":"Solo wav/mp3","仅限本人访问":"Accesso riservato al proprietario","今天":"Oggi","位置":"Posizione","使用中":"In uso","侦测到物体移动":"Movimento rilevato","侦测到碰撞/震动":"Collisione/urto rilevato","保存失败":"Salvataggio non riuscito","保存设置":"Salva impostazioni","修改密码":"Cambia password","全选":"Seleziona tutto","全部":"Tutti","全部日期":"Tutte le date","再输一次新密码":"Ripeti la nuova password","删除":"Elimina","刹车":"Freno","刹车占比":"Percentuale frenata","前视":"Anteriore","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"L'aggiornamento scarica l'ultima versione in parallelo da GitHub e da più mirror, sovrascrive i file locali e riavvia il servizio (circa 5 s); configurazione, registrazioni e accesso restano invariati.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"Una riga semitrasparente: ora/posizione/velocità/marcia/acceleratore/freno, non copre quasi nulla","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Con una sola selezione scarichi il file originale (con watermark viene ricomposto in locale); con più selezioni crei un unico video multi-vista. Download e zip esportano alla qualità scelta (la prima volta serve la transcodifica).","原因":"Motivo","原画":"Originale","发送测试":"Invia test","叠加行车信息水印":"Aggiungi watermark con i dati di guida","右B柱":"B-pilastro dx","右前翼":"Parafango ant. dx","右翼子板":"Parafango dx","合成视频":"Unisci video","同步状态":"Stato sync","后视":"Posteriore","启用推送":"Attiva notifiche","哨兵告警":"Avvisi Sentinella","哨兵模式触发":"Attivazione Sentinella","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Quando scatta la Sentinella invia a Feishu ora/posizione/causa e il frame del trigger. Per impostazione predefinita usa l'app privata (lo vedi solo tu); puoi passare al webhook di un bot di gruppo (lo vede tutto il gruppo). Il push dei video è solo in privato.","哨兵警觉":"Allerta sentinella","回退到上一版本":"Torna alla versione precedente","天":"giorni","实时同步中":"Sync in tempo reale","密码":"Password","尝试次数过多，请 5 分钟后再试":"Troppi tentativi, riprova tra 5 minuti","展开详细数据 ⌄":"Mostra dati dettagliati ⌄","左B柱":"B-pilastro sx","左前翼":"Parafango ant. sx","左翼子板":"Parafango sx","已保存":"Salvato","已删除":"Eliminato","已加入队列, 归档同步时写入车机U盘":"Aggiunto in coda, verrà scritto sull'USB dell'auto durante la sincronizzazione archivio","已同步":"Sincronizzato","已是最新":"Già aggiornato","延迟推送":"Push ritardato","当前密码":"Password attuale","当前版本":"Versione attuale","恢复车机导出":"Ripristina accesso auto","手动保存":"Salvataggi manuali","打包zip":"Crea zip","按喇叭保存":"Salvataggio con clacson","换个日期或点「全部」查看本分类所有事件":"Cambia data o tocca «Tutti» per vedere tutti gli eventi della categoria","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Destinatario: il tuo open_id (inizia con ou_) o l'email di accesso Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Contenuto: scheda copertina (frame del trigger + info, il più veloce)","推送内容：触发摄像头视频（可回放）":"Contenuto: video della telecamera che ha attivato (riproducibile)","摄像头":"Telecamera","收起详细数据 ⌃":"Nascondi dati dettagliati ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"Dopo la modifica questo dispositivo accede automaticamente con la nuova password; le sessioni su telefono e altri dispositivi decadono subito.","敏感信息已明文显示，注意别外发":"Dati sensibili in chiaro, non condividerli","敏感信息已隐藏（截图安全）":"Dati sensibili nascosti (sicuro per gli screenshot)","新密码 (至少 6 位)":"Nuova password (almeno 6 caratteri)","方向盘角度":"Angolo sterzo","日期":"Data","时间":"Ora","昨天":"Ieri","暂无归档视频":"Nessun video archiviato","暂无皮肤, 使用默认外观":"Nessuna skin, aspetto predefinito","最新版本":"Ultima versione","有新版本":"Nuova versione disponibile","未标注原因":"Motivo non indicato","未检查":"Non verificato","条":"clip","查看链接前缀 (可选): http://你的域名:端口":"Prefisso link di visualizzazione (facoltativo): http://tuo-dominio:porta","检查中…":"Controllo…","检查更新":"Controlla aggiornamenti","正在上传…":"Caricamento in corso…","正在下载并校验新版本…":"Download e verifica della nuova versione…","正在合成多画面视频":"Creazione video multi-vista in corso","活动ID":"ID evento","浅色":"Chiaro","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Sfoglia e gestisci l'USB dell'auto (la copia scritta da Tesla). Al collegamento l'auto perde l'accesso per qualche secondo; dopo 5 minuti di inattività viene ripristinato.","深色":"Scuro","清空":"Deseleziona tutto","点击行车记录仪图标":"Tocco sull'icona Dashcam","片段":"Clip","用户名":"Nome utente","用户名或密码不对":"Nome utente o password errati","画面":"Viste","界面语言，保存在本机浏览器":"Lingua dell'interfaccia, salvata in questo browser","登录":"Accedi","登录状态保留":"Mantieni l'accesso per","盒子归档存储":"Spazio archivio box","确定要退出登录吗？":"Vuoi davvero uscire?","私聊推送 — 只有我本人能看到":"Push in privato — visibile solo a te","秒（等片段写完再推）":"secondi (attendi la scrittura delle clip)","秒（从触发前 5 秒开始截）":"secondi (a partire da 5 s prima del trigger)","立即升级":"Aggiorna ora","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook bot di gruppo (solo per push di gruppo): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Bot di gruppo — visibile a tutto il gruppo","自动":"Auto","行车记录":"Dashcam","行车记录仪菜单保存":"Salvataggio dal menu Dashcam","视频时长":"Durata video","视频清晰度：360p（约 1.8MB / 30 秒）":"Qualità video: 360p (circa 1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Qualità video: 480p (circa 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Qualità video: 720p (circa 5MB / 30 s)","触发原因":"Causa attivazione","设为锁车音":"Imposta come suono di chiusura","设备正在拼接各路画面, 请勿关闭页面":"Il dispositivo sta unendo le viste, non chiudere la pagina","设置":"Impostazioni","该筛选下暂无事件":"Nessun evento con questo filtro","跳转":"Vai","车机U盘未连接":"USB dell'auto non connesso","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"Dopo la registrazione dell'auto, la sincronizzazione archivio importa i video (il mirror deve restare inattivo 10 minuti)","车机要求单个音频 <1MB, 请裁剪后重试":"L'auto richiede file audio <1MB, taglia il file e riprova","车载U盘存储":"Spazio USB auto","车门拉动":"Portiera forzata","车门被拉动":"Portiera tirata","载入中…":"Caricamento…","连接车机U盘":"Collega USB auto","退出登录":"Esci","选择日期…":"Scegli data…","选择要导出的画面":"Scegli le viste da esportare","选择语言":"Scegli la lingua","遭遇袭击":"Aggressione","遭遇袭击 (紧急报警)":"Aggressione (allarme di emergenza)","锁车音":"Suono di chiusura","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Il suono di chiusura deve essere WAV (mp3 solo come effetto clacson)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Il suono di chiusura richiede WAV 44.1kHz 16-bit <1MB 1~5 s; LockChime.wav viene scritto nella radice dell'USB dell'auto, gli altri mp3/wav come effetti Boombox nella cartella Boombox/. I file vengono scritti sull'USB dell'auto durante la sincronizzazione archivio.","门把手被拉动":"Maniglia tirata","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ Carica file nella cartella corrente (qualsiasi tipo, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Carica file skin (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Carica audio (wav/mp3, <1MB)","🌐 语言":"🌐 Lingua","🎨 网页背景":"🎨 Tema grafico","👁 显示":"👁 Mostra","📂 文件":"📂 File","🔄 更新":"🔄 Aggiornamenti","🔊 锁车语音":"🔊 Suono di chiusura","🔑 账号":"🔑 Account","🔔 推送":"🔔 Notifiche","🗄 归档区":"🗄 Archivio","🙈 隐藏":"🙈 Nascondi","🚗 特斯拉哨兵查看器":"🚗 Visualizzatore Sentinella Tesla","🚗 车机U盘":"🚗 USB auto","归档":"Archivio","待确认":"Da confermare","同步服务未运行":"Servizio di sincronizzazione non attivo","路画面":"Vista canale","最近一次":"Ultima volta","未启用":"Non attivo","已启用私聊推送, 等下一个哨兵事件":"Notifiche private attive, in attesa del prossimo evento Sentinella","已启用, 但接收人/应用凭据未配全":"Attivo, ma destinatari/credenziali app incompleti","读取设置失败":"Lettura impostazioni non riuscita","私聊需要 App ID / Secret + 接收人":"I messaggi privati richiedono App ID / Secret + destinatario","请先填群机器人 webhook":"Compila prima il webhook del bot di gruppo","保存中…":"Salvataggio…","发送失败":"Invio non riuscito","正在发送测试卡片…":"Invio della card di test…","当前未开启登录保护, 设置密码后即开启":"Protezione accesso disattivata: si attiva impostando una password","新密码至少 6 位":"La nuova password deve avere almeno 6 caratteri","两次输入的新密码不一致":"Le nuove password non coincidono","提交中…":"Invio in corso…","空目录":"Cartella vuota","正在连接 GitHub…":"Connessione a GitHub…","检查失败":"Controllo non riuscito","连不上 GitHub":"Impossibile raggiungere GitHub","(可稍后重试)":"(puoi riprovare più tardi)","来源":"Origine","升级失败":"Aggiornamento non riuscito","原密码不对":"Password attuale errata","修改失败":"Modifica non riuscita","上传失败":"Caricamento non riuscito","密码已更新, 其它设备需要重新登录":"Password aggiornata, gli altri dispositivi devono riaccedere","仅支持 css/jpg/png/webp":"Solo css/jpg/png/webp","皮肤已上传并应用":"Tema caricato e applicato","文件超过 100MB 上限":"File oltre il limite di 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"Chiavetta USB dell'auto collegata (lettura dall'auto sospesa, ripristino automatico dopo 5 minuti di inattività)","已恢复车机导出":"Esportazione dall'auto ripristinata","车机U盘未连接, 请先点「连接车机U盘」":"Chiavetta USB dell'auto non collegata, tocca prima «Collega chiavetta USB auto»","归档里没有可用的片段":"Nessun clip disponibile nell'archivio","请至少选择一路":"Seleziona almeno un canale","已有合成在进行":"Composizione già in corso","合成失败":"Composizione non riuscita","已开始下载":"Download avviato","此浏览器不支持本机合成, 请使用打包下载":"Questo browser non supporta la composizione locale, usa il download in pacchetto","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Unione completata","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"ja":{"品牌":"ブランド","App ID — cli_ 开头":"App ID — cli_ で始まる","App Secret (已保存则留空表示不修改)":"App Secret（保存済みなら空欄で変更なし）","‹ 返回":"‹ 戻る","⏳ 待写入车机U盘:":"⏳ 車載USBへの書き込み待ち:","▶ 轻触开始同步播放":"▶ タップして同期再生を開始","⚙ 个性化":"⚙ カスタマイズ","✅ 已写入:":"✅ 書き込み済み:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"CSSスキンまたは背景画像（jpg/png/webp）をアップロード。CSS内で画像を参照するときは /skin-media/ファイル名 を使います。","下载":"ダウンロード","下载清晰度":"ダウンロード画質","主题":"テーマ","也推手动保存":"手動保存も通知","仅支持 wav/mp3":"wav/mp3 のみ対応","仅限本人访问":"本人限定アクセス","今天":"今日","位置":"位置","使用中":"使用中","侦测到物体移动":"物体の動きを検知","侦测到碰撞/震动":"衝突・振動を検知","保存失败":"保存に失敗しました","保存设置":"設定を保存","修改密码":"パスワード変更","全选":"すべて選択","全部":"すべて","全部日期":"すべての日付","再输一次新密码":"新しいパスワードを再入力","删除":"削除","刹车":"ブレーキ","刹车占比":"ブレーキ割合","前视":"前方","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"更新時はGitHubと複数のミラーから最新版を並行して取得し、本体のファイルを上書きしてサービスを自動再起動します（約5秒）。設定・録画・ログイン情報は影響を受けません。","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"半透明の1行：時刻/位置/車速/ギア/アクセル/ブレーキ。映像をほぼ遮りません","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"1つ選択時は元ファイルをそのままダウンロード（ウォーターマーク付きは本機で合成）。複数選択時は1つのマルチ画面動画に合成します。ダウンロードとまとめは選択した画質で書き出します（初回は変換待ち）。","原因":"原因","原画":"オリジナル","发送测试":"テスト送信","叠加行车信息水印":"走行データのウォーターマークを重ねる","右B柱":"右Bピラー","右前翼":"右前フェンダー","右翼子板":"右フェンダー","合成视频":"動画を合成","同步状态":"同期状態","后视":"後方","启用推送":"通知を有効化","哨兵告警":"セントリー警告","哨兵模式触发":"セントリーモード作動","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"セントリー作動時に時刻・位置・原因・トリガー映像をFeishuへ送信します。既定は自建アプリの個人チャット（本人のみ閲覧可）で、グループボットのwebhook（グループ全員が閲覧可）にも切り替えられます。動画通知は個人チャットのみ対応です。","哨兵警觉":"セントリー警戒","回退到上一版本":"前のバージョンに戻す","天":"日","实时同步中":"リアルタイム同期中","密码":"パスワード","尝试次数过多，请 5 分钟后再试":"試行回数が多すぎます。5分後にもう一度お試しください","展开详细数据 ⌄":"詳細データを開く ⌄","左B柱":"左Bピラー","左前翼":"左前フェンダー","左翼子板":"左フェンダー","已保存":"保存しました","已删除":"削除しました","已加入队列, 归档同步时写入车机U盘":"キューに追加しました。保存同期時に車載USBへ書き込みます","已同步":"同期済み","已是最新":"最新です","延迟推送":"通知の遅延","当前密码":"現在のパスワード","当前版本":"現在のバージョン","恢复车机导出":"車載機のエクスポートを再開","手动保存":"手動保存","打包zip":"zipにまとめる","按喇叭保存":"ホーンで保存","换个日期或点「全部」查看本分类所有事件":"日付を変えるか「すべて」をタップすると、この分類の全イベントを表示します","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"受信者：あなたの open_id（ou_ で始まる）またはFeishuのログインメール","推送内容：封面卡片（触发那帧图 + 信息，最快）":"通知内容：カバーカード（トリガー時のフレーム＋情報、最速）","推送内容：触发摄像头视频（可回放）":"通知内容：トリガーカメラの動画（再生可）","摄像头":"カメラ","收起详细数据 ⌃":"詳細データを閉じる ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"変更後は本機が新しいパスワードで自動再ログインし、スマホや他の端末のログイン状態は即座に無効になります。","敏感信息已明文显示，注意别外发":"機密情報を表示中。外部に送らないでください","敏感信息已隐藏（截图安全）":"機密情報は非表示です（スクショ安全）","新密码 (至少 6 位)":"新しいパスワード（6文字以上）","方向盘角度":"ステアリング角度","日期":"日付","时间":"時刻","昨天":"昨日","暂无归档视频":"保存された動画はありません","暂无皮肤, 使用默认外观":"スキンなし、既定の外観を使用","最新版本":"最新バージョン","有新版本":"新しいバージョンあり","未标注原因":"原因の記録なし","未检查":"未確認","条":"件","查看链接前缀 (可选): http://你的域名:端口":"閲覧リンクの接頭辞（任意）: http://あなたのドメイン:ポート","检查中…":"確認中…","检查更新":"更新を確認","正在上传…":"アップロード中…","正在下载并校验新版本…":"新バージョンをダウンロードして検証中…","正在合成多画面视频":"マルチ画面動画を合成中","活动ID":"イベントID","浅色":"ライト","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"車載USB（Teslaが書き込むミラー）を閲覧・管理します。接続すると車載機の読み取りが数秒中断され、5分間操作がないと自動で復帰します。","深色":"ダーク","清空":"クリア","点击行车记录仪图标":"ドラレコアイコンをタップ","片段":"クリップ","用户名":"ユーザー名","用户名或密码不对":"ユーザー名またはパスワードが違います","画面":"映像","界面语言，保存在本机浏览器":"表示言語はこのブラウザに保存されます","登录":"ログイン","登录状态保留":"ログイン状態の保持","盒子归档存储":"ボックス保存領域","确定要退出登录吗？":"ログアウトしますか？","私聊推送 — 只有我本人能看到":"個人チャット通知 — 本人だけが閲覧可","秒（等片段写完再推）":"秒（クリップ完成後に通知）","秒（从触发前 5 秒开始截）":"秒（トリガー5秒前から記録）","立即升级":"今すぐ更新","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"グループボットの webhook（グループ通知のみ必要）: https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"グループボット — グループ全員が閲覧可","自动":"自動","行车记录":"ドライブレコーダー","行车记录仪菜单保存":"ドラレコメニューから保存","视频时长":"動画の長さ","视频清晰度：360p（约 1.8MB / 30 秒）":"動画画質：360p（約1.8MB / 30秒）","视频清晰度：480p（约 3MB / 30 秒）":"動画画質：480p（約3MB / 30秒）","视频清晰度：720p（约 5MB / 30 秒）":"動画画質：720p（約5MB / 30秒）","触发原因":"トリガー原因","设为锁车音":"ロック音に設定","设备正在拼接各路画面, 请勿关闭页面":"各カメラの映像を結合しています。ページを閉じないでください","设置":"設定","该筛选下暂无事件":"この条件のイベントはありません","跳转":"移動","车机U盘未连接":"車載USB未接続","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"車載機で録画されると、保存同期が自動で動画を取り込みます（ミラーは10分の待機が必要）","车机要求单个音频 <1MB, 请裁剪后重试":"車載機の制限で1ファイル<1MBです。トリミングして再試行してください","车载U盘存储":"車載USBストレージ","车门拉动":"ドアを引かれた","车门被拉动":"ドアが引かれました","载入中…":"読み込み中…","连接车机U盘":"車載USBに接続","退出登录":"ログアウト","选择日期…":"日付を選択…","选择要导出的画面":"書き出す映像を選択","选择语言":"言語を選択","遭遇袭击":"襲撃を検知","遭遇袭击 (紧急报警)":"襲撃を検知（緊急通報）","锁车音":"ロック音","锁车音必须是 WAV (mp3 只能当喇叭音效)":"ロック音はWAVのみ（mp3はホーン音としてのみ使用可）","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"ロック音はWAV 44.1kHz 16-bit <1MB 1〜5秒。LockChime.wav は車載USBのルートに、その他の mp3/wav は Boombox 音效として Boombox/ ディレクトリに書き込みます。ファイルは保存同期時に車載USBへ書き込まれます。","门把手被拉动":"ドアノブが引かれました","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ 現在のフォルダにファイルをアップロード (任意の種類, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ スキンファイルをアップロード (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ 音声をアップロード (wav/mp3, <1MB)","🌐 语言":"🌐 言語","🎨 网页背景":"🎨 スキン","👁 显示":"👁 表示","📂 文件":"📂 ファイル","🔄 更新":"🔄 アップデート","🔊 锁车语音":"🔊 ロック音","🔑 账号":"🔑 アカウント","🔔 推送":"🔔 通知","🗄 归档区":"🗄 保存領域","🙈 隐藏":"🙈 隠す","🚗 特斯拉哨兵查看器":"🚗 テスラ・セントリービューア","🚗 车机U盘":"🚗 車載USB","归档":"保存領域","待确认":"確認待ち","同步服务未运行":"同期サービスが停止中","路画面":"画面","最近一次":"最新","未启用":"無効","已启用私聊推送, 等下一个哨兵事件":"個人チャット通知を有効にしました。次のセントリーイベントを待機中","已启用, 但接收人/应用凭据未配全":"有効ですが、受信者またはアプリ資格情報が未設定です","读取设置失败":"設定の読み込みに失敗しました","私聊需要 App ID / Secret + 接收人":"個人チャットには App ID / Secret と受信者が必要です","请先填群机器人 webhook":"先にグループボットの webhook を入力してください","保存中…":"保存中…","发送失败":"送信に失敗しました","正在发送测试卡片…":"テストカードを送信中…","当前未开启登录保护, 设置密码后即开启":"現在ログイン保護は無効です。パスワードを設定すると有効になります","新密码至少 6 位":"新しいパスワードは6文字以上","两次输入的新密码不一致":"新しいパスワードが一致しません","提交中…":"送信中…","空目录":"空のフォルダ","正在连接 GitHub…":"GitHub に接続中…","检查失败":"確認に失敗しました","连不上 GitHub":"GitHub に接続できません","(可稍后重试)":"(後で再試行できます)","来源":"ソース","升级失败":"アップデートに失敗しました","原密码不对":"現在のパスワードが違います","修改失败":"変更に失敗しました","上传失败":"アップロードに失敗しました","密码已更新, 其它设备需要重新登录":"パスワードを更新しました。他の端末では再ログインが必要です","仅支持 css/jpg/png/webp":"css/jpg/png/webp のみ対応","皮肤已上传并应用":"スキンをアップロードして適用しました","文件超过 100MB 上限":"ファイルが上限の100MBを超えています","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"車載USBメモリを接続しました (車載機の読み取りを一時停止中。5分間操作がないと自動復帰)","已恢复车机导出":"車載機のエクスポートを復帰しました","车机U盘未连接, 请先点「连接车机U盘」":"車載USBメモリが未接続です。先に「車載USBメモリに接続」を押してください","归档里没有可用的片段":"保存領域に使用できるクリップがありません","请至少选择一路":"少なくとも1画面を選択してください","已有合成在进行":"合成を実行中です","合成失败":"合成に失敗しました","已开始下载":"ダウンロードを開始しました","此浏览器不支持本机合成, 请使用打包下载":"このブラウザは本機合成に非対応です。まとめてダウンロードしてください","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"合成完了","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"ko":{"品牌":"브랜드","App ID — cli_ 开头":"App ID — cli_ 로 시작","App Secret (已保存则留空表示不修改)":"App Secret (저장된 경우 비워두면 변경 안 함)","‹ 返回":"‹ 뒤로","⏳ 待写入车机U盘:":"⏳ 차량 USB 기록 대기:","▶ 轻触开始同步播放":"▶ 눌러서 동기화 재생 시작","⚙ 个性化":"⚙ 개인 설정","✅ 已写入:":"✅ 기록 완료:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"CSS 스킨이나 배경 이미지(jpg/png/webp)를 업로드하세요. CSS에서 이미지를 참조할 때는 /skin-media/파일명을 사용하세요.","下载":"다운로드","下载清晰度":"다운로드 화질","主题":"테마","也推手动保存":"수동 저장도 알림","仅支持 wav/mp3":"wav/mp3만 지원","仅限本人访问":"본인만 접근 가능","今天":"오늘","位置":"위치","使用中":"사용 중","侦测到物体移动":"물체 움직임 감지","侦测到碰撞/震动":"충돌/진동 감지","保存失败":"저장 실패","保存设置":"설정 저장","修改密码":"비밀번호 변경","全选":"전체 선택","全部":"전체","全部日期":"모든 날짜","再输一次新密码":"새 비밀번호 다시 입력","删除":"삭제","刹车":"브레이크","刹车占比":"브레이크 비율","前视":"전방","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"업데이트 시 GitHub와 여러 미러에서 최신 프로그램을 동시에 받아 본체 파일을 덮어쓰고 서비스를 자동 재시작합니다 (약 5초). 설정, 녹화, 로그인 정보는 영향받지 않습니다.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"반투명 한 줄: 시간/위치/속도/기어/액셀/브레이크, 화면을 거의 가리지 않음","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"하나 선택 시 원본 파일을 바로 다운로드(워터마크 시 본체에서 합성), 여러 개 선택 시 하나의 다중 화면 영상으로 합성합니다. 다운로드와 묶기는 선택한 화질로 내보냅니다(처음엔 변환 대기 필요).","原因":"원인","原画":"원본","发送测试":"테스트 전송","叠加行车信息水印":"주행 정보 워터마크 표시","右B柱":"우측 B필러","右前翼":"우측 전면 펜더","右翼子板":"우측 펜더","合成视频":"영상 합성","同步状态":"동기화 상태","后视":"후방","启用推送":"알림 사용","哨兵告警":"센트리 경보","哨兵模式触发":"센트리 모드 작동","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"센트리 작동 시 시간/위치/트리거 원인과 트리거 화면을 Feishu로 보냅니다. 기본은 자체 앱 개인 채팅(본인만 확인 가능)이며, 그룹 봇 webhook(그룹원 모두 확인 가능)으로 전환할 수 있습니다. 영상 알림은 개인 채팅만 지원합니다.","哨兵警觉":"센트리 주의","回退到上一版本":"이전 버전으로 롤백","天":"일","实时同步中":"실시간 동기화 중","密码":"비밀번호","尝试次数过多，请 5 分钟后再试":"시도 횟수가 너무 많습니다. 5분 후 다시 시도하세요","展开详细数据 ⌄":"상세 데이터 펼치기 ⌄","左B柱":"좌측 B필러","左前翼":"좌측 전면 펜더","左翼子板":"좌측 펜더","已保存":"저장됨","已删除":"삭제됨","已加入队列, 归档同步时写入车机U盘":"대기열에 추가됨, 보관 동기화 시 차량 USB에 기록","已同步":"동기화됨","已是最新":"최신 버전","延迟推送":"알림 지연","当前密码":"현재 비밀번호","当前版本":"현재 버전","恢复车机导出":"차량 내보내기 복구","手动保存":"수동 저장","打包zip":"zip으로 묶기","按喇叭保存":"경적을 눌러 저장","换个日期或点「全部」查看本分类所有事件":"날짜를 바꾸거나 「전체」를 눌러 이 분류의 모든 이벤트를 보세요","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"수신자: 내 open_id (ou_ 로 시작) 또는 Feishu 로그인 이메일","推送内容：封面卡片（触发那帧图 + 信息，最快）":"알림 내용: 커버 카드 (트리거 순간 이미지 + 정보, 가장 빠름)","推送内容：触发摄像头视频（可回放）":"알림 내용: 트리거 카메라 영상 (재생 가능)","摄像头":"카메라","收起详细数据 ⌃":"상세 데이터 접기 ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"변경 후 본체는 새 비밀번호로 자동 재로그인되며, 휴대폰과 다른 기기의 로그인 상태는 즉시 만료됩니다.","敏感信息已明文显示，注意别外发":"민감 정보가 표시됩니다. 외부 유출 주의","敏感信息已隐藏（截图安全）":"민감 정보가 가려졌습니다 (캡처 안전)","新密码 (至少 6 位)":"새 비밀번호 (6자 이상)","方向盘角度":"핸들 각도","日期":"날짜","时间":"시간","昨天":"어제","暂无归档视频":"보관된 영상이 없습니다","暂无皮肤, 使用默认外观":"스킨 없음, 기본 화면 사용","最新版本":"최신 버전","有新版本":"새 버전 있음","未标注原因":"원인 미표시","未检查":"확인 안 함","条":"개","查看链接前缀 (可选): http://你的域名:端口":"조회 링크 접두사 (선택): http://내-도메인:포트","检查中…":"확인 중…","检查更新":"업데이트 확인","正在上传…":"업로드 중…","正在下载并校验新版本…":"새 버전 다운로드 및 검증 중…","正在合成多画面视频":"다중 화면 영상 합성 중","活动ID":"이벤트 ID","浅色":"라이트","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"차량 USB(Tesla가 기록하는 미러)를 보고 관리합니다. 연결하면 차량 읽기가 몇 초간 끊기고, 5분간 조작이 없으면 자동 복구됩니다.","深色":"다크","清空":"초기화","点击行车记录仪图标":"블랙박스 아이콘 터치","片段":"클립","用户名":"사용자 이름","用户名或密码不对":"사용자 이름 또는 비밀번호가 틀렸습니다","画面":"화면","界面语言，保存在本机浏览器":"인터페이스 언어는 이 브라우저에 저장됩니다","登录":"로그인","登录状态保留":"로그인 상태 유지","盒子归档存储":"박스 보관 저장공간","确定要退出登录吗？":"로그아웃할까요?","私聊推送 — 只有我本人能看到":"개인 채팅 알림 — 본인만 볼 수 있음","秒（等片段写完再推）":"초 (클립 저장 후 알림)","秒（从触发前 5 秒开始截）":"초 (트리거 5초 전부터 녹화)","立即升级":"지금 업데이트","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"그룹 봇 webhook (그룹 알림에만 필요): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"그룹 봇 — 그룹원 모두 볼 수 있음","自动":"자동","行车记录":"주행 기록","行车记录仪菜单保存":"블랙박스 메뉴에서 저장","视频时长":"영상 길이","视频清晰度：360p（约 1.8MB / 30 秒）":"영상 화질: 360p (약 1.8MB / 30초)","视频清晰度：480p（约 3MB / 30 秒）":"영상 화질: 480p (약 3MB / 30초)","视频清晰度：720p（约 5MB / 30 秒）":"영상 화질: 720p (약 5MB / 30초)","触发原因":"트리거 원인","设为锁车音":"잠금음으로 설정","设备正在拼接各路画面, 请勿关闭页面":"각 화면을 이어 붙이는 중입니다. 페이지를 닫지 마세요","设置":"설정","该筛选下暂无事件":"이 필터에 이벤트가 없습니다","跳转":"이동","车机U盘未连接":"차량 USB 연결 안 됨","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"차량에서 녹화하면 보관 동기화 작업이 자동으로 영상을 가져옵니다 (미러는 10분간 유휴 필요)","车机要求单个音频 <1MB, 请裁剪后重试":"차량 요구사항으로 파일당 <1MB입니다. 잘라서 다시 시도하세요","车载U盘存储":"차량 USB 저장공간","车门拉动":"문 당김","车门被拉动":"문이 당겨졌습니다","载入中…":"불러오는 중…","连接车机U盘":"차량 USB 연결","退出登录":"로그아웃","选择日期…":"날짜 선택…","选择要导出的画面":"내보낼 화면 선택","选择语言":"언어 선택","遭遇袭击":"차량 습격 감지","遭遇袭击 (紧急报警)":"차량 습격 감지 (긴급 경보)","锁车音":"잠금음","锁车音必须是 WAV (mp3 只能当喇叭音效)":"잠금음은 WAV만 가능 (mp3는 경적음으로만 사용)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"잠금음은 WAV 44.1kHz 16-bit <1MB 1~5초가 필요합니다. LockChime.wav는 차량 USB 루트에, 그 외 mp3/wav는 Boombox 음향으로 Boombox/ 폴더에 기록됩니다. 파일은 보관 동기화 시 차량 USB에 기록됩니다.","门把手被拉动":"도어 손잡이가 당겨졌습니다","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ 현재 폴더로 파일 업로드 (모든 형식, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ 스킨 파일 업로드 (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ 오디오 업로드 (wav/mp3, <1MB)","🌐 语言":"🌐 언어","🎨 网页背景":"🎨 스킨","👁 显示":"👁 표시","📂 文件":"📂 파일","🔄 更新":"🔄 업데이트","🔊 锁车语音":"🔊 잠금 사운드","🔑 账号":"🔑 계정","🔔 推送":"🔔 알림","🗄 归档区":"🗄 보관함","🙈 隐藏":"🙈 숨기기","🚗 特斯拉哨兵查看器":"🚗 테슬라 센트리 뷰어","🚗 车机U盘":"🚗 차량 USB","归档":"보관함","待确认":"확인 대기","同步服务未运行":"동기화 서비스가 실행되지 않음","路画面":"화면","最近一次":"최근","未启用":"사용 안 함","已启用私聊推送, 等下一个哨兵事件":"개인 채팅 알림이 켜졌습니다. 다음 센트리 이벤트를 기다리는 중","已启用, 但接收人/应用凭据未配全":"사용 중이지만 수신자/앱 자격 정보가 모두 설정되지 않았습니다","读取设置失败":"설정을 읽지 못했습니다","私聊需要 App ID / Secret + 接收人":"개인 채팅에는 App ID / Secret 과 수신자가 필요합니다","请先填群机器人 webhook":"먼저 그룹 봇 webhook을 입력하세요","保存中…":"저장 중…","发送失败":"전송 실패","正在发送测试卡片…":"테스트 카드 전송 중…","当前未开启登录保护, 设置密码后即开启":"현재 로그인 보호가 꺼져 있습니다. 비밀번호를 설정하면 켜집니다","新密码至少 6 位":"새 비밀번호는 6자 이상","两次输入的新密码不一致":"새 비밀번호가 일치하지 않습니다","提交中…":"제출 중…","空目录":"빈 폴더","正在连接 GitHub…":"GitHub에 연결 중…","检查失败":"확인 실패","连不上 GitHub":"GitHub에 연결할 수 없음","(可稍后重试)":"(나중에 다시 시도할 수 있습니다)","来源":"출처","升级失败":"업데이트 실패","原密码不对":"현재 비밀번호가 틀렸습니다","修改失败":"변경 실패","上传失败":"업로드 실패","密码已更新, 其它设备需要重新登录":"비밀번호가 변경되었습니다. 다른 기기에서는 다시 로그인해야 합니다","仅支持 css/jpg/png/webp":"css/jpg/png/webp만 지원","皮肤已上传并应用":"스킨을 업로드하고 적용했습니다","文件超过 100MB 上限":"파일이 100MB 한도를 초과했습니다","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"차량 USB 메모리가 연결되었습니다 (차량 읽기를 일시 중단, 5분간 조작이 없으면 자동 복구)","已恢复车机导出":"차량 내보내기를 복구했습니다","车机U盘未连接, 请先点「连接车机U盘」":"차량 USB 메모리가 연결되지 않았습니다. 먼저 「차량 USB 메모리 연결」을 누르세요","归档里没有可用的片段":"보관함에 사용할 수 있는 클립이 없습니다","请至少选择一路":"화면을 하나 이상 선택하세요","已有合成在进行":"이미 합성 중입니다","合成失败":"합성 실패","已开始下载":"다운로드를 시작했습니다","此浏览器不支持本机合成, 请使用打包下载":"이 브라우저는 본체 합성을 지원하지 않습니다. 묶음 다운로드를 사용하세요","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"합성 완료","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"nl":{"品牌":"Merk","App ID — cli_ 开头":"App ID — begint met cli_","App Secret (已保存则留空表示不修改)":"App Secret (leeg laten om ongewijzigd te houden)","‹ 返回":"‹ Terug","⏳ 待写入车机U盘:":"⏳ Nog naar de USB van de auto te schrijven:","▶ 轻触开始同步播放":"▶ Tik om synchroon af te spelen","⚙ 个性化":"⚙ Personalisatie","✅ 已写入:":"✅ Geschreven:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Upload een CSS-skinbestand of achtergrondafbeelding (jpg/png/webp). Verwijs naar afbeeldingen in CSS via /skin-media/bestandsnaam.","下载":"Downloaden","下载清晰度":"Downloadkwaliteit","主题":"Thema","也推手动保存":"Ook handmatige opnames","仅支持 wav/mp3":"Alleen wav/mp3","仅限本人访问":"Alleen toegankelijk voor jou","今天":"Vandaag","位置":"Locatie","使用中":"In gebruik","侦测到物体移动":"Beweging gedetecteerd","侦测到碰撞/震动":"Botsing/schok gedetecteerd","保存失败":"Opslaan mislukt","保存设置":"Instellingen opslaan","修改密码":"Wachtwoord wijzigen","全选":"Alles selecteren","全部":"Alles","全部日期":"Alle datums","再输一次新密码":"Herhaal het nieuwe wachtwoord","删除":"Verwijderen","刹车":"Rem","刹车占比":"Rempercentage","前视":"Voor","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"De update haalt de nieuwste versie parallel op van GitHub en meerdere mirrors, overschrijft de lokale bestanden en herstart de service (circa 5 s); instellingen, opnames en inloggegevens blijven behouden.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"Eén semi-transparante regel: tijd/locatie/snelheid/versnelling/gas/rem, nauwelijks zichtbaar over het beeld","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Bij één selectie download je het originele bestand (met watermerk wordt het lokaal samengesteld); bij meerdere selecties wordt één multi-beeldvideo gemaakt. Downloaden en zippen gebeurt in de gekozen kwaliteit (de eerste keer moet er worden getranscodeerd).","原因":"Reden","原画":"Origineel","发送测试":"Test verzenden","叠加行车信息水印":"Rijgegevens als watermerk toevoegen","右B柱":"B-stijl rechts","右前翼":"Voorspatbord rechts","右翼子板":"Spatbord rechts","合成视频":"Video samenvoegen","同步状态":"Synchronisatiestatus","后视":"Achter","启用推送":"Meldingen inschakelen","哨兵告警":"Sentry-meldingen","哨兵模式触发":"Sentry geactiveerd","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"Bij een Sentry-trigger worden tijd/locatie/oorzaak en het triggerbeeld naar Feishu gestuurd. Standaard via de eigen app in privé (alleen jij ziet het); je kunt ook de webhook van een groepsbot gebruiken (iedereen in de groep ziet het). Video-push kan alleen privé.","哨兵警觉":"Sentry-alert","回退到上一版本":"Terug naar vorige versie","天":"dagen","实时同步中":"Live synchroniseren","密码":"Wachtwoord","尝试次数过多，请 5 分钟后再试":"Te veel pogingen, probeer het over 5 minuten","展开详细数据 ⌄":"Details tonen ⌄","左B柱":"B-stijl links","左前翼":"Voorspatbord links","左翼子板":"Spatbord links","已保存":"Opgeslagen","已删除":"Verwijderd","已加入队列, 归档同步时写入车机U盘":"In de wachtrij, wordt bij de archiefsynchronisatie naar de USB van de auto geschreven","已同步":"Gesynchroniseerd","已是最新":"Al up-to-date","延迟推送":"Vertraagde melding","当前密码":"Huidig wachtwoord","当前版本":"Huidige versie","恢复车机导出":"Toegang auto herstellen","手动保存":"Handmatige opnames","打包zip":"zip maken","按喇叭保存":"Opgeslagen met claxon","换个日期或点「全部」查看本分类所有事件":"Kies een andere datum of tik op 'Alles' om alle gebeurtenissen van deze categorie te zien","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Ontvanger: je open_id (begint met ou_) of je Feishu-inlogmail","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Inhoud: omslagkaart (beeld van de trigger + info, het snelst)","推送内容：触发摄像头视频（可回放）":"Inhoud: video van de camera die triggerde (afspeelbaar)","摄像头":"Camera","收起详细数据 ⌃":"Details verbergen ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"Na de wijziging logt dit apparaat automatisch opnieuw in met het nieuwe wachtwoord; sessies op je telefoon en andere apparaten vervallen direct.","敏感信息已明文显示，注意别外发":"Gevoelige gegevens zichtbaar, deel ze niet","敏感信息已隐藏（截图安全）":"Gevoelige gegevens verborgen (veilig voor screenshots)","新密码 (至少 6 位)":"Nieuw wachtwoord (minimaal 6 tekens)","方向盘角度":"Stuurhoek","日期":"Datum","时间":"Tijd","昨天":"Gisteren","暂无归档视频":"Geen gearchiveerde video's","暂无皮肤, 使用默认外观":"Geen skins, standaarduiterlijk","最新版本":"Nieuwste versie","有新版本":"Nieuwe versie beschikbaar","未标注原因":"Geen reden opgegeven","未检查":"Niet gecontroleerd","条":"clips","查看链接前缀 (可选): http://你的域名:端口":"Voorvoegsel weergavelink (optioneel): http://jouwdomein:poort","检查中…":"Controleren…","检查更新":"Controleren op updates","正在上传…":"Uploaden…","正在下载并校验新版本…":"Nieuwe versie downloaden en verifiëren…","正在合成多画面视频":"Multi-beeldvideo wordt gemaakt","活动ID":"Gebeurtenis-ID","浅色":"Licht","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Bekijk en beheer de USB van de auto (de kopie die Tesla schrijft). Bij verbinden verliest de auto enkele seconden de toegang; na 5 minuten zonder activiteit wordt dit hersteld.","深色":"Donker","清空":"Selectie opheffen","点击行车记录仪图标":"Dashcam-pictogram aangetikt","片段":"Clips","用户名":"Gebruikersnaam","用户名或密码不对":"Gebruikersnaam of wachtwoord onjuist","画面":"Beelden","界面语言，保存在本机浏览器":"Taal van de interface, opgeslagen in deze browser","登录":"Inloggen","登录状态保留":"Ingelogd blijven","盒子归档存储":"Archiefopslag box","确定要退出登录吗？":"Weet je zeker dat je wilt uitloggen?","私聊推送 — 只有我本人能看到":"Privébericht — alleen jij kunt het zien","秒（等片段写完再推）":"seconden (wacht tot de clips zijn geschreven)","秒（从触发前 5 秒开始截）":"seconden (vanaf 5 s voor de trigger)","立即升级":"Nu bijwerken","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook van groepsbot (alleen nodig voor groepspush): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Groepsbot — iedereen in de groep kan het zien","自动":"Automatisch","行车记录":"Dashcam","行车记录仪菜单保存":"Opgeslagen via Dashcam-menu","视频时长":"Duur van de video","视频清晰度：360p（约 1.8MB / 30 秒）":"Videokwaliteit: 360p (circa 1.8MB / 30 s)","视频清晰度：480p（约 3MB / 30 秒）":"Videokwaliteit: 480p (circa 3MB / 30 s)","视频清晰度：720p（约 5MB / 30 秒）":"Videokwaliteit: 720p (circa 5MB / 30 s)","触发原因":"Oorzaak activatie","设为锁车音":"Instellen als vergrendelgeluid","设备正在拼接各路画面, 请勿关闭页面":"Het apparaat voegt de beelden samen, sluit de pagina niet","设置":"Instellingen","该筛选下暂无事件":"Geen gebeurtenissen met dit filter","跳转":"Gaan","车机U盘未连接":"USB van de auto niet verbonden","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"Na opname in de auto neemt de archiefsynchronisatie de video's automatisch over (de mirror moet 10 minuten inactief zijn)","车机要求单个音频 <1MB, 请裁剪后重试":"De auto vereist audio <1MB, knip het bestand en probeer opnieuw","车载U盘存储":"USB-opslag auto","车门拉动":"Portier geforceerd","车门被拉动":"Portier opengetrokken","载入中…":"Laden…","连接车机U盘":"USB van de auto verbinden","退出登录":"Uitloggen","选择日期…":"Kies datum…","选择要导出的画面":"Kies de beelden om te exporteren","选择语言":"Taal kiezen","遭遇袭击":"Aanval","遭遇袭击 (紧急报警)":"Aanval (noodalarm)","锁车音":"Vergrendelgeluid","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Vergrendelgeluid moet WAV zijn (mp3 alleen als claxongeluid)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Vergrendelgeluid vereist WAV 44.1kHz 16-bit <1MB 1~5 s; LockChime.wav wordt in de hoofdmap van de USB van de auto gezet, overige mp3/wav als Boombox-geluiden in de map Boombox/. Bestanden worden bij de archiefsynchronisatie naar de USB van de auto geschreven.","门把手被拉动":"Deurgreep opengetrokken","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ Bestand uploaden naar huidige map (elk type, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Skinbestand uploaden (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Audio uploaden (wav/mp3, <1MB)","🌐 语言":"🌐 Taal","🎨 网页背景":"🎨 Uiterlijk","👁 显示":"👁 Tonen","📂 文件":"📂 Bestanden","🔄 更新":"🔄 Updates","🔊 锁车语音":"🔊 Vergrendelgeluid","🔑 账号":"🔑 Account","🔔 推送":"🔔 Meldingen","🗄 归档区":"🗄 Archief","🙈 隐藏":"🙈 Verbergen","🚗 特斯拉哨兵查看器":"🚗 TSL Sentry-viewer","🚗 车机U盘":"🚗 USB van de auto","归档":"Archief","待确认":"Te bevestigen","同步服务未运行":"Synchronisatieservice niet actief","路画面":"Kanaalbeeld","最近一次":"Laatste keer","未启用":"Niet ingeschakeld","已启用私聊推送, 等下一个哨兵事件":"Privéberichten ingeschakeld, wacht op de volgende Sentinelle-gebeurtenis","已启用, 但接收人/应用凭据未配全":"Ingeschakeld, maar ontvangers/app-referenties ontbreken","读取设置失败":"Instellingen lezen mislukt","私聊需要 App ID / Secret + 接收人":"Privéberichten vereisen App ID / Secret + ontvanger","请先填群机器人 webhook":"Vul eerst de webhook van de groepsbot in","保存中…":"Opslaan…","发送失败":"Verzenden mislukt","正在发送测试卡片…":"Testkaart wordt verzonden…","当前未开启登录保护, 设置密码后即开启":"Toegangsbeveiliging uit: wordt ingeschakeld zodra je een wachtwoord instelt","新密码至少 6 位":"Nieuw wachtwoord moet minstens 6 tekens hebben","两次输入的新密码不一致":"De nieuwe wachtwoorden komen niet overeen","提交中…":"Bezig met verzenden…","空目录":"Lege map","正在连接 GitHub…":"Verbinden met GitHub…","检查失败":"Controle mislukt","连不上 GitHub":"Kan geen verbinding maken met GitHub","(可稍后重试)":"(probeer het later opnieuw)","来源":"Bron","升级失败":"Upgraden mislukt","原密码不对":"Huidig wachtwoord onjuist","修改失败":"Wijzigen mislukt","上传失败":"Uploaden mislukt","密码已更新, 其它设备需要重新登录":"Wachtwoord bijgewerkt, andere apparaten moeten opnieuw inloggen","仅支持 css/jpg/png/webp":"Alleen css/jpg/png/webp","皮肤已上传并应用":"Thema geüpload en toegepast","文件超过 100MB 上限":"Bestand groter dan de limiet van 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"USB-stick van de auto verbonden (lezen door de auto tijdelijk gestopt, automatisch hersteld na 5 minuten inactiviteit)","已恢复车机导出":"Export vanaf de auto hersteld","车机U盘未连接, 请先点「连接车机U盘」":"USB-stick van de auto niet verbonden, tik eerst op 'USB-stick auto verbinden'","归档里没有可用的片段":"Geen bruikbare clips in het archief","请至少选择一路":"Selecteer minstens één kanaal","已有合成在进行":"Er loopt al een samenvoeging","合成失败":"Samenvoegen mislukt","已开始下载":"Download gestart","此浏览器不支持本机合成, 请使用打包下载":"Deze browser ondersteunt lokaal samenvoegen niet, gebruik de download als pakket","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Samenvoegen klaar","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}},"ru":{"品牌":"Бренд","App ID — cli_ 开头":"App ID — начинается с cli_","App Secret (已保存则留空表示不修改)":"App Secret (оставьте пустым, чтобы не менять)","‹ 返回":"‹ Назад","⏳ 待写入车机U盘:":"⏳ Ожидают записи на USB авто:","▶ 轻触开始同步播放":"▶ Коснитесь для синхронного воспроизведения","⚙ 个性化":"⚙ Персонализация","✅ 已写入:":"✅ Записано:","上传 CSS 或背景图；CSS 内图片引用 /skin-media/文件名。":"Загрузите CSS-скин или фоновое изображение (jpg/png/webp). В CSS ссылайтесь на картинки как /skin-media/имя файла.","下载":"Скачать","下载清晰度":"Качество скачивания","主题":"Тема","也推手动保存":"И ручные сохранения","仅支持 wav/mp3":"Поддерживается только wav/mp3","仅限本人访问":"Доступ только для владельца","今天":"Сегодня","位置":"Место","使用中":"Используется","侦测到物体移动":"Обнаружено движение объекта","侦测到碰撞/震动":"Обнаружен удар или вибрация","保存失败":"Не удалось сохранить","保存设置":"Сохранить","修改密码":"Сменить пароль","全选":"Выбрать все","全部":"Все","全部日期":"Все даты","再输一次新密码":"Повторите новый пароль","删除":"Удалить","刹车":"Тормоз","刹车占比":"Доля торможения","前视":"Передняя","从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。":"При обновлении последняя версия скачивается с GitHub и нескольких зеркал одновременно, файлы на устройстве заменяются, сервис перезапускается (около 5 с); настройки, записи и данные входа не затрагиваются.","单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面":"Полупрозрачная строка: время/место/скорость/передача/газ/тормоз, почти не закрывает кадр","单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。":"Один файл скачивается как оригинал (с водяным знаком — сборка на устройстве); несколько — в одно многокамерное видео. Скачивание и архив идут в выбранном качестве (в первый раз нужно дождаться перекодирования).","原因":"Причина","原画":"Оригинал","发送测试":"Отправить тест","叠加行车信息水印":"Добавить водяной знак с данными","右B柱":"Правая стойка B","右前翼":"Правое переднее крыло","右翼子板":"Правое крыло","合成视频":"Объединить в видео","同步状态":"Статус синхронизации","后视":"Задняя","启用推送":"Включить уведомления","哨兵告警":"Оповещения Sentry","哨兵模式触发":"Сработал режим Sentry","哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。":"При срабатывании Sentry время, место, причина и кадр отправляются в Feishu. По умолчанию — личные сообщения приложения (видите только вы); можно переключиться на webhook бота чата (видят все в чате). Видео отправляется только в личные сообщения.","哨兵警觉":"Внимание Sentry","回退到上一版本":"Откатить к прошлой версии","天":"дн.","实时同步中":"Синхронизация в реальном времени","密码":"Пароль","尝试次数过多，请 5 分钟后再试":"Слишком много попыток, повторите через 5 минут","展开详细数据 ⌄":"Развернуть данные ⌄","左B柱":"Левая стойка B","左前翼":"Левое переднее крыло","左翼子板":"Левое крыло","已保存":"Сохранено","已删除":"Удалено","已加入队列, 归档同步时写入车机U盘":"Добавлено в очередь, запись на USB авто при синхронизации","已同步":"Синхронизировано","已是最新":"Актуальная версия","延迟推送":"Задержка отправки","当前密码":"Текущий пароль","当前版本":"Текущая версия","恢复车机导出":"Вернуть доступ авто к USB","手动保存":"Сохранено вручную","打包zip":"Упаковать в zip","按喇叭保存":"Сохранение сигналом","换个日期或点「全部」查看本分类所有事件":"Смените дату или нажмите «Все», чтобы увидеть все события категории","接收人: 你的 open_id (ou_ 开头) 或飞书登录邮箱":"Получатель: ваш open_id (начинается с ou_) или почта входа Feishu","推送内容：封面卡片（触发那帧图 + 信息，最快）":"Содержание: карточка (кадр срабатывания + данные, быстрее всего)","推送内容：触发摄像头视频（可回放）":"Содержание: видео с камеры (с просмотром)","摄像头":"Камера","收起详细数据 ⌃":"Свернуть данные ⌃","改完本机会自动重新登录，其他设备的登录状态立即失效。":"После изменения устройство автоматически войдёт с новым паролем, а сеансы на телефоне и других устройствах сразу завершатся.","敏感信息已明文显示，注意别外发":"Чувствительные данные открыты — не пересылайте","敏感信息已隐藏（截图安全）":"Чувствительные данные скрыты (безопасно для скриншотов)","新密码 (至少 6 位)":"Новый пароль (минимум 6 символов)","方向盘角度":"Угол руля","日期":"Дата","时间":"Время","昨天":"Вчера","暂无归档视频":"Архивных видео нет","暂无皮肤, 使用默认外观":"Скинов нет, используется стандартный вид","最新版本":"Последняя версия","有新版本":"Есть обновление","未标注原因":"Причина не указана","未检查":"Не проверено","条":"шт.","查看链接前缀 (可选): http://你的域名:端口":"Префикс ссылки (необязательно): http://ваш-домен:порт","检查中…":"Проверка…","检查更新":"Проверить обновления","正在上传…":"Идёт загрузка…","正在下载并校验新版本…":"Загрузка и проверка новой версии…","正在合成多画面视频":"Идёт сборка многокамерного видео","活动ID":"ID события","浅色":"Светлая","浏览和管理车机U盘 (特斯拉写入的镜像)。连接后会临时断开车机读取几秒，3 分钟无操作自动恢复。":"Просмотр USB авто (зеркало, куда пишет Tesla). При подключении чтение в авто прерывается на несколько секунд, через 5 минут без действий доступ восстанавливается.","深色":"Тёмная","清空":"Очистить","点击行车记录仪图标":"Нажата иконка регистратора","片段":"Фрагментов","用户名":"Имя пользователя","用户名或密码不对":"Неверное имя пользователя или пароль","画面":"Камер","界面语言，保存在本机浏览器":"Язык интерфейса, хранится в этом браузере","登录":"Войти","登录状态保留":"Сеанс сохраняется","盒子归档存储":"Архив на боксе","确定要退出登录吗？":"Выйти из аккаунта?","私聊推送 — 只有我本人能看到":"Личные сообщения — видите только вы","秒（等片段写完再推）":"с (сначала запись клипа, затем отправка)","秒（从触发前 5 秒开始截）":"с (запись начинается за 5 с до срабатывания)","立即升级":"Обновить сейчас","群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...":"webhook бота чата (только для группы): https://open.feishu.cn/open-apis/bot/v2/hook/...","群机器人 — 群里所有人都能看到":"Бот в чате — видят все участники","自动":"Авто","行车记录":"Дорожные записи","行车记录仪菜单保存":"Сохранение через меню регистратора","视频时长":"Длительность видео","视频清晰度：360p（约 1.8MB / 30 秒）":"Качество видео: 360p (около 1.8MB / 30 с)","视频清晰度：480p（约 3MB / 30 秒）":"Качество видео: 480p (около 3MB / 30 с)","视频清晰度：720p（约 5MB / 30 秒）":"Качество видео: 720p (около 5MB / 30 с)","触发原因":"Причина срабатывания","设为锁车音":"Сделать звуком закрытия","设备正在拼接各路画面, 请勿关闭页面":"Устройство склеивает камеры, не закрывайте страницу","设置":"Настройки","该筛选下暂无事件":"По этому фильтру событий нет","跳转":"Перейти","车机U盘未连接":"USB авто не подключён","车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）":"После записи в авто задача синхронизации сама заберёт видео (зеркалу нужно 10 минут простоя)","车机要求单个音频 <1MB, 请裁剪后重试":"Авто требует файл <1MB, обрежьте и повторите","车载U盘存储":"Хранилище USB в авто","车门拉动":"Дёргание двери","车门被拉动":"Дверь дёрнули","载入中…":"Загрузка…","连接车机U盘":"Подключить USB авто","退出登录":"Выйти","选择日期…":"Выбрать дату…","选择要导出的画面":"Выберите камеры для экспорта","选择语言":"Выбор языка","遭遇袭击":"Нападение на авто","遭遇袭击 (紧急报警)":"Нападение на авто (тревога)","锁车音":"Звук закрытия","锁车音必须是 WAV (mp3 只能当喇叭音效)":"Звук закрытия должен быть WAV (mp3 — только для Boombox)","锁车音要求 WAV 44.1kHz 16-bit <1MB 1~5秒；LockChime.wav 写入车机U盘根目录，其它 mp3/wav 作为 Boombox 音效写入 Boombox/ 目录。文件在归档同步时写入车机U盘。":"Звук закрытия: WAV 44.1kHz 16-bit <1MB 1–5 с; LockChime.wav записывается в корень USB авто, остальные mp3/wav — как звуки Boombox в папку Boombox/. Файлы записываются на USB авто при синхронизации архива.","门把手被拉动":"Дёрнули ручку двери","＋ 上传文件到当前目录（任意类型，≤100 MB）":"＋ Загрузить файл в текущую папку (любой тип, ≤100MB)","＋ 上传皮肤文件 (css/jpg/png/webp)":"＋ Загрузить файл скина (css/jpg/png/webp)","＋ 上传音频 (wav/mp3, <1MB)":"＋ Загрузить аудио (wav/mp3, <1MB)","🌐 语言":"🌐 Язык","🎨 网页背景":"🎨 Оформление","👁 显示":"👁 Показать","📂 文件":"📂 Файлы","🔄 更新":"🔄 Обновление","🔊 锁车语音":"🔊 Звук закрытия","🔑 账号":"🔑 Аккаунт","🔔 推送":"🔔 Уведомления","🗄 归档区":"🗄 Архив","🙈 隐藏":"🙈 Скрыть","🚗 特斯拉哨兵查看器":"🚗 Просмотр записей TSL Sentry","🚗 车机U盘":"🚗 USB в авто","归档":"Архив","待确认":"Ожидает подтверждения","同步服务未运行":"Служба синхронизации не запущена","路画面":"Камер","最近一次":"Последний раз","未启用":"Не включено","已启用私聊推送, 等下一个哨兵事件":"Личные уведомления включены, ждём следующее событие Sentry","已启用, 但接收人/应用凭据未配全":"Включено, но получатель или данные приложения заполнены не полностью","读取设置失败":"Не удалось прочитать настройки","私聊需要 App ID / Secret + 接收人":"Для личных сообщений нужны App ID / Secret и получатель","请先填群机器人 webhook":"Сначала укажите webhook бота чата","保存中…":"Сохранение…","发送失败":"Не удалось отправить","正在发送测试卡片…":"Отправка тестовой карточки…","当前未开启登录保护, 设置密码后即开启":"Защита входа выключена, включится после установки пароля","新密码至少 6 位":"Новый пароль — минимум 6 символов","两次输入的新密码不一致":"Новые пароли не совпадают","提交中…":"Отправка…","空目录":"Пустая папка","正在连接 GitHub…":"Подключение к GitHub…","检查失败":"Проверка не удалась","连不上 GitHub":"Нет связи с GitHub","(可稍后重试)":"(можно повторить позже)","来源":"Источник","升级失败":"Не удалось обновить","原密码不对":"Неверный текущий пароль","修改失败":"Не удалось изменить","上传失败":"Не удалось загрузить","密码已更新, 其它设备需要重新登录":"Пароль обновлён, на других устройствах нужен повторный вход","仅支持 css/jpg/png/webp":"Только css/jpg/png/webp","皮肤已上传并应用":"Скин загружен и применён","文件超过 100MB 上限":"Файл больше лимита 100MB","车机U盘已连接 (已临时断开车机读取, 3分钟无操作自动恢复)":"USB-накопитель авто подключён (чтение в авто временно отключено, через 5 минут без действий доступ восстановится)","已恢复车机导出":"Доступ авто к USB восстановлен","车机U盘未连接, 请先点「连接车机U盘」":"USB-накопитель авто не подключён, сначала нажмите «Подключить USB авто»","归档里没有可用的片段":"В архиве нет доступных фрагментов","请至少选择一路":"Выберите хотя бы одну камеру","已有合成在进行":"Сборка уже идёт","合成失败":"Не удалось собрать","已开始下载":"Загрузка начата","此浏览器不支持本机合成, 请使用打包下载":"Браузер не поддерживает сборку на устройстве, используйте скачивание архивом","TSL哨兵云盘":"TSL Sentry Drive","合成完成":"Готово","路":{"en":"cams","de":"Kam.","fr":"cams","it":"cam","es":"cams","nl":"cam.","ru":"кам.","ja":"カメラ","ko":"카메라"}}}
 
 # 图标改成内联 SVG 后, 按钮/标题文字不再带 emoji 前缀 ("🔊 锁车语音" → "锁车语音")。
 # 这里给旧键补一份无前缀的同义键, 否则非中文界面会回落到中文; 旧键保留, 兼容仍带 emoji 的文案
@@ -132,15 +133,15 @@ CAT_NAMES = {"SentryClips": "哨兵告警", "SavedClips": "手动保存", "Recen
              "__all__": "哨兵总览"}
 # 注入页面用的 JSON (预生成, 避免每次请求都序列化)
 FAN_I18N = {
-    "en": {"风扇设置": "Fan", "自动温控": "Auto (temp)", "手动定速": "Manual speed", "风扇转速": "Fan speed", "当前温度": "Current temp", "当前占空比": "Current duty", "保存风扇设置": "Save fan settings", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "Auto follows temperature: off below 45°C, full at 75°C; manual applies instantly", "风扇不可用: 未启用 overlay 或温控服务未运行": "Fan unavailable: overlay not enabled or control service not running", "读取风扇状态失败": "Failed to read fan state", "风扇设置已保存, 立即生效": "Fan settings saved, applied instantly"},
-    "de": {"风扇设置": "Lüfter", "自动温控": "Automatik (Temperatur)", "手动定速": "Manuelle Drehzahl", "风扇转速": "Lüfterdrehzahl", "当前温度": "Aktuelle Temperatur", "当前占空比": "Aktueller Tastgrad", "保存风扇设置": "Lüftereinstellungen speichern", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "Automatik nach Temperatur: aus unter 45°C, voll bei 75°C; manuell sofort wirksam", "风扇不可用: 未启用 overlay 或温控服务未运行": "Lüfter nicht verfügbar: Overlay nicht aktiv oder Dienst läuft nicht", "读取风扇状态失败": "Lüfterstatus konnte nicht gelesen werden", "风扇设置已保存, 立即生效": "Lüftereinstellungen gespeichert, sofort wirksam"},
-    "fr": {"风扇设置": "Ventilateur", "自动温控": "Auto (température)", "手动定速": "Vitesse manuelle", "风扇转速": "Vitesse du ventilateur", "当前温度": "Température actuelle", "当前占空比": "Rapport cyclique actuel", "保存风扇设置": "Enregistrer les réglages du ventilateur", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "Auto selon la température : arrêt sous 45°C, plein à 75°C ; manuel immédiat", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventilateur indisponible : overlay non activé ou service arrêté", "读取风扇状态失败": "Échec de lecture de l'état du ventilateur", "风扇设置已保存, 立即生效": "Réglages du ventilateur enregistrés, appliqués immédiatement"},
-    "it": {"风扇设置": "Ventola", "自动温控": "Auto (temperatura)", "手动定速": "Velocità manuale", "风扇转速": "Velocità ventola", "当前温度": "Temperatura attuale", "当前占空比": "Duty cycle attuale", "保存风扇设置": "Salva impostazioni ventola", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "Auto in base alla temperatura: spenta sotto 45°C, massima a 75°C; manuale immediato", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventola non disponibile: overlay non attivo o servizio non in esecuzione", "读取风扇状态失败": "Lettura stato ventola non riuscita", "风扇设置已保存, 立即生效": "Impostazioni ventola salvate, applicate subito"},
-    "es": {"风扇设置": "Ventilador", "自动温控": "Auto (temperatura)", "手动定速": "Velocidad manual", "风扇转速": "Velocidad del ventilador", "当前温度": "Temperatura actual", "当前占空比": "Ciclo de trabajo actual", "保存风扇设置": "Guardar ajustes del ventilador", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "Auto según temperatura: apagado por debajo de 45°C, máximo a 75°C; manual inmediato", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventilador no disponible: overlay no activado o servicio detenido", "读取风扇状态失败": "Error al leer el estado del ventilador", "风扇设置已保存, 立即生效": "Ajustes del ventilador guardados, aplicados al instante"},
-    "nl": {"风扇设置": "Ventilator", "自动温控": "Auto (temperatuur)", "手动定速": "Handmatige snelheid", "风扇转速": "Ventilatorsnelheid", "当前温度": "Huidige temperatuur", "当前占空比": "Huidige duty-cycle", "保存风扇设置": "Ventilatorinstellingen opslaan", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "Auto op temperatuur: uit onder 45°C, vol op 75°C; handmatig direct", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventilator niet beschikbaar: overlay niet actief of service draait niet", "读取风扇状态失败": "Ventilatorstatus lezen mislukt", "风扇设置已保存, 立即生效": "Ventilatorinstellingen opgeslagen, direct toegepast"},
-    "ru": {"风扇设置": "Вентилятор", "自动温控": "Авто (по температуре)", "手动定速": "Ручная скорость", "风扇转速": "Скорость вентилятора", "当前温度": "Текущая температура", "当前占空比": "Текущий ШИМ", "保存风扇设置": "Сохранить настройки вентилятора", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "Авто по температуре: выкл ниже 45°C, полностью при 75°C; ручной режим сразу", "风扇不可用: 未启用 overlay 或温控服务未运行": "Вентилятор недоступен: overlay не включён или служба не запущена", "读取风扇状态失败": "Не удалось прочитать состояние вентилятора", "风扇设置已保存, 立即生效": "Настройки вентилятора сохранены, применены сразу"},
-    "ja": {"风扇设置": "ファン", "自动温控": "自動(温度)", "手动定速": "手動速度", "风扇转速": "ファン回転数", "当前温度": "現在温度", "当前占空比": "現在デューティ", "保存风扇设置": "ファン設定を保存", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "自動は温度連動: 45°C未満停止、75°Cで全速; 手動は即時反映", "风扇不可用: 未启用 overlay 或温控服务未运行": "ファン利用不可: overlay未有効またはサービス未実行", "读取风扇状态失败": "ファンの状態取得に失敗", "风扇设置已保存, 立即生效": "ファン設定を保存、即時反映"},
-    "ko": {"风扇设置": "팬", "自动温控": "자동(온도)", "手动定速": "수동 속도", "风扇转速": "팬 속도", "当前温度": "현재 온도", "当前占空比": "현재 듀티", "保存风扇设置": "팬 설정 저장", "自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。": "자동은 온도 연동: 45°C 미만 정지, 75°C 최고속; 수동은 즉시 적용", "风扇不可用: 未启用 overlay 或温控服务未运行": "팬 사용 불가: overlay 미활성 또는 서비스 미실행", "读取风扇状态失败": "팬 상태 읽기 실패", "风扇设置已保存, 立即生效": "팬 설정 저장됨, 즉시 적용"},
+    "en": {"风扇设置": "Fan", "自动温控": "Auto (temp)", "手动定速": "Manual speed", "风扇转速": "Fan speed", "当前温度": "Current temp", "当前占空比": "Current duty", "保存风扇设置": "Save fan settings", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "Auto follows temperature: off below 45°C, full at 75°C; manual applies instantly", "风扇不可用: 未启用 overlay 或温控服务未运行": "Fan unavailable: overlay not enabled or control service not running", "读取风扇状态失败": "Failed to read fan state", "风扇设置已保存, 立即生效": "Fan settings saved, applied instantly"},
+    "de": {"风扇设置": "Lüfter", "自动温控": "Automatik (Temperatur)", "手动定速": "Manuelle Drehzahl", "风扇转速": "Lüfterdrehzahl", "当前温度": "Aktuelle Temperatur", "当前占空比": "Aktueller Tastgrad", "保存风扇设置": "Lüftereinstellungen speichern", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "Automatik nach Temperatur: aus unter 45°C, voll bei 75°C; manuell sofort wirksam", "风扇不可用: 未启用 overlay 或温控服务未运行": "Lüfter nicht verfügbar: Overlay nicht aktiv oder Dienst läuft nicht", "读取风扇状态失败": "Lüfterstatus konnte nicht gelesen werden", "风扇设置已保存, 立即生效": "Lüftereinstellungen gespeichert, sofort wirksam"},
+    "fr": {"风扇设置": "Ventilateur", "自动温控": "Auto (température)", "手动定速": "Vitesse manuelle", "风扇转速": "Vitesse du ventilateur", "当前温度": "Température actuelle", "当前占空比": "Rapport cyclique actuel", "保存风扇设置": "Enregistrer les réglages du ventilateur", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "Auto selon la température : arrêt sous 45°C, plein à 75°C ; manuel immédiat", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventilateur indisponible : overlay non activé ou service arrêté", "读取风扇状态失败": "Échec de lecture de l'état du ventilateur", "风扇设置已保存, 立即生效": "Réglages du ventilateur enregistrés, appliqués immédiatement"},
+    "it": {"风扇设置": "Ventola", "自动温控": "Auto (temperatura)", "手动定速": "Velocità manuale", "风扇转速": "Velocità ventola", "当前温度": "Temperatura attuale", "当前占空比": "Duty cycle attuale", "保存风扇设置": "Salva impostazioni ventola", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "Auto in base alla temperatura: spenta sotto 45°C, massima a 75°C; manuale immediato", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventola non disponibile: overlay non attivo o servizio non in esecuzione", "读取风扇状态失败": "Lettura stato ventola non riuscita", "风扇设置已保存, 立即生效": "Impostazioni ventola salvate, applicate subito"},
+    "es": {"风扇设置": "Ventilador", "自动温控": "Auto (temperatura)", "手动定速": "Velocidad manual", "风扇转速": "Velocidad del ventilador", "当前温度": "Temperatura actual", "当前占空比": "Ciclo de trabajo actual", "保存风扇设置": "Guardar ajustes del ventilador", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "Auto según temperatura: apagado por debajo de 45°C, máximo a 75°C; manual inmediato", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventilador no disponible: overlay no activado o servicio detenido", "读取风扇状态失败": "Error al leer el estado del ventilador", "风扇设置已保存, 立即生效": "Ajustes del ventilador guardados, aplicados al instante"},
+    "nl": {"风扇设置": "Ventilator", "自动温控": "Auto (temperatuur)", "手动定速": "Handmatige snelheid", "风扇转速": "Ventilatorsnelheid", "当前温度": "Huidige temperatuur", "当前占空比": "Huidige duty-cycle", "保存风扇设置": "Ventilatorinstellingen opslaan", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "Auto op temperatuur: uit onder 45°C, vol op 75°C; handmatig direct", "风扇不可用: 未启用 overlay 或温控服务未运行": "Ventilator niet beschikbaar: overlay niet actief of service draait niet", "读取风扇状态失败": "Ventilatorstatus lezen mislukt", "风扇设置已保存, 立即生效": "Ventilatorinstellingen opgeslagen, direct toegepast"},
+    "ru": {"风扇设置": "Вентилятор", "自动温控": "Авто (по температуре)", "手动定速": "Ручная скорость", "风扇转速": "Скорость вентилятора", "当前温度": "Текущая температура", "当前占空比": "Текущий ШИМ", "保存风扇设置": "Сохранить настройки вентилятора", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "Авто по температуре: выкл ниже 45°C, полностью при 75°C; ручной режим сразу", "风扇不可用: 未启用 overlay 或温控服务未运行": "Вентилятор недоступен: overlay не включён или служба не запущена", "读取风扇状态失败": "Не удалось прочитать состояние вентилятора", "风扇设置已保存, 立即生效": "Настройки вентилятора сохранены, применены сразу"},
+    "ja": {"风扇设置": "ファン", "自动温控": "自動(温度)", "手动定速": "手動速度", "风扇转速": "ファン回転数", "当前温度": "現在温度", "当前占空比": "現在デューティ", "保存风扇设置": "ファン設定を保存", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "自動は温度連動: 45°C未満停止、75°Cで全速; 手動は即時反映", "风扇不可用: 未启用 overlay 或温控服务未运行": "ファン利用不可: overlay未有効またはサービス未実行", "读取风扇状态失败": "ファンの状態取得に失敗", "风扇设置已保存, 立即生效": "ファン設定を保存、即時反映"},
+    "ko": {"风扇设置": "팬", "自动温控": "자동(온도)", "手动定速": "수동 속도", "风扇转速": "팬 속도", "当前温度": "현재 온도", "当前占空比": "현재 듀티", "保存风扇设置": "팬 설정 저장", "自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。": "자동은 온도 연동: 45°C 미만 정지, 75°C 최고속; 수동은 즉시 적용", "风扇不可用: 未启用 overlay 或温控服务未运行": "팬 사용 불가: overlay 미활성 또는 서비스 미실행", "读取风扇状态失败": "팬 상태 읽기 실패", "风扇设置已保存, 立即生效": "팬 설정 저장됨, 즉시 적용"},
 }
 for _fl, _fm in FAN_I18N.items():
     LANG_TABLE.setdefault(_fl, {}).update(_fm)
@@ -171,19 +172,19 @@ NET2_I18N = {
 for _n2l, _n2m in NET2_I18N.items():
     LANG_TABLE.setdefault(_n2l, {}).update(_n2m)
 NET3_I18N = {
-    "en": {"频段": "Band", "信道": "Channel", "自动": "Auto", "手动": "Manual", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Band/channel: auto follows the connected Wi-Fi; manual only applies when Wi-Fi is disconnected (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "Hotspot must share the connected Wi-Fi band; disconnect Wi-Fi to choose manually", "热点须与已连WiFi同信道; 自选请先断开WiFi": "Hotspot must share the connected Wi-Fi channel; disconnect Wi-Fi to choose manually", "信道无效(2.4G:1-13, 5G:149-165)": "Invalid channel (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Band and channel do not match"},
-    "de": {"频段": "Band", "信道": "Kanal", "自动": "Auto", "手动": "Manuell", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Band/Kanal: Auto folgt dem verbundenen WLAN; manuell nur ohne WLAN-Verbindung (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "Hotspot muss das WLAN-Band teilen; für manuelle Wahl WLAN trennen", "热点须与已连WiFi同信道; 自选请先断开WiFi": "Hotspot muss den WLAN-Kanal teilen; für manuelle Wahl WLAN trennen", "信道无效(2.4G:1-13, 5G:149-165)": "Ungültiger Kanal (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Band und Kanal passen nicht zusammen"},
-    "fr": {"频段": "Bande", "信道": "Canal", "自动": "Auto", "手动": "Manuel", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Bande/canal : auto suit le Wi-Fi connecté ; manuel seulement sans Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "Le point d'accès doit partager la bande Wi-Fi ; déconnectez le Wi-Fi pour choisir", "热点须与已连WiFi同信道; 自选请先断开WiFi": "Le point d'accès doit partager le canal Wi-Fi ; déconnectez le Wi-Fi pour choisir", "信道无效(2.4G:1-13, 5G:149-165)": "Canal invalide (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Bande et canal incompatibles"},
-    "it": {"频段": "Banda", "信道": "Canale", "自动": "Auto", "手动": "Manuale", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Banda/canale: auto segue il Wi-Fi connesso; manuale solo senza Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "L'hotspot deve condividere la banda Wi-Fi; disconnetti il Wi-Fi per scegliere", "热点须与已连WiFi同信道; 自选请先断开WiFi": "L'hotspot deve condividere il canale Wi-Fi; disconnetti il Wi-Fi per scegliere", "信道无效(2.4G:1-13, 5G:149-165)": "Canale non valido (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Banda e canale non corrispondono"},
-    "es": {"频段": "Banda", "信道": "Canal", "自动": "Auto", "手动": "Manual", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Banda/canal: auto sigue el Wi-Fi conectado; manual solo sin Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "El punto de acceso debe compartir la banda Wi-Fi; desconecta el Wi-Fi para elegir", "热点须与已连WiFi同信道; 自选请先断开WiFi": "El punto de acceso debe compartir el canal Wi-Fi; desconecta el Wi-Fi para elegir", "信道无效(2.4G:1-13, 5G:149-165)": "Canal inválido (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Banda y canal no coinciden"},
-    "nl": {"频段": "Band", "信道": "Kanaal", "自动": "Auto", "手动": "Handmatig", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Band/kanaal: auto volgt de verbonden Wi-Fi; handmatig alleen zonder Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "Hotspot moet de Wi-Fi-band delen; verbreek Wi-Fi om handmatig te kiezen", "热点须与已连WiFi同信道; 自选请先断开WiFi": "Hotspot moet het Wi-Fi-kanaal delen; verbreek Wi-Fi om handmatig te kiezen", "信道无效(2.4G:1-13, 5G:149-165)": "Ongeldig kanaal (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Band en kanaal komen niet overeen"},
-    "ru": {"频段": "Диапазон", "信道": "Канал", "自动": "Авто", "手动": "Вручную", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Диапазон/канал: авто следует подключённому Wi-Fi; вручную только без Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "Точка доступа должна использовать диапазон Wi-Fi; отключите Wi-Fi для выбора", "热点须与已连WiFi同信道; 自选请先断开WiFi": "Точка доступа должна использовать канал Wi-Fi; отключите Wi-Fi для выбора", "信道无效(2.4G:1-13, 5G:149-165)": "Неверный канал (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Диапазон и канал не совпадают"},
-    "ja": {"频段": "バンド", "信道": "チャネル", "自动": "自動", "手动": "手動", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "バンド/チャネル: 自動は接続中Wi-Fiに追従; 手動はWi-Fi未接続時のみ有効 (2.4G:1-13, 5G:149-165)。", "热点须与已连WiFi同频段; 自选请先断开WiFi": "ホットスポットはWi-Fiと同バンド必須; 手動選択はWi-Fi切断後に", "热点须与已连WiFi同信道; 自选请先断开WiFi": "ホットスポットはWi-Fiと同チャネル必須; 手動選択はWi-Fi切断後に", "信道无效(2.4G:1-13, 5G:149-165)": "無効なチャネル (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "バンドとチャネルが不一致"},
-    "ko": {"频段": "대역", "信道": "채널", "自动": "자동", "手动": "수동", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "대역/채널: 자동은 연결된 Wi-Fi를 따름; 수동은 Wi-Fi 미연결 시에만 유효 (2.4G:1-13, 5G:149-165).", "热点须与已连WiFi同频段; 自选请先断开WiFi": "핫스팟은 Wi-Fi와 동일 대역 필수; 수동 선택은 Wi-Fi 해제 후", "热点须与已连WiFi同信道; 自选请先断开WiFi": "핫스팟은 Wi-Fi와 동일 채널 필수; 수동 선택은 Wi-Fi 해제 후", "信道无效(2.4G:1-13, 5G:149-165)": "잘못된 채널 (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "대역과 채널 불일치"},
+    "en": {"频段": "Band", "信道": "Channel", "自动": "Auto", "手动": "Manual", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Band/channel: auto follows the connected Wi-Fi; manual only applies when Wi-Fi is disconnected (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "Hotspot must share the connected Wi-Fi band; disconnect Wi-Fi to choose manually", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "Hotspot must share the connected Wi-Fi channel; disconnect Wi-Fi to choose manually", "信道无效(2.4G:1-13, 5G:149-165)": "Invalid channel (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Band and channel do not match"},
+    "de": {"频段": "Band", "信道": "Kanal", "自动": "Auto", "手动": "Manuell", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Band/Kanal: Auto folgt dem verbundenen WLAN; manuell nur ohne WLAN-Verbindung (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "Hotspot muss das WLAN-Band teilen; für manuelle Wahl WLAN trennen", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "Hotspot muss den WLAN-Kanal teilen; für manuelle Wahl WLAN trennen", "信道无效(2.4G:1-13, 5G:149-165)": "Ungültiger Kanal (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Band und Kanal passen nicht zusammen"},
+    "fr": {"频段": "Bande", "信道": "Canal", "自动": "Auto", "手动": "Manuel", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Bande/canal : auto suit le Wi-Fi connecté ; manuel seulement sans Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "Le point d'accès doit partager la bande Wi-Fi ; déconnectez le Wi-Fi pour choisir", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "Le point d'accès doit partager le canal Wi-Fi ; déconnectez le Wi-Fi pour choisir", "信道无效(2.4G:1-13, 5G:149-165)": "Canal invalide (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Bande et canal incompatibles"},
+    "it": {"频段": "Banda", "信道": "Canale", "自动": "Auto", "手动": "Manuale", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Banda/canale: auto segue il Wi-Fi connesso; manuale solo senza Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "L'hotspot deve condividere la banda Wi-Fi; disconnetti il Wi-Fi per scegliere", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "L'hotspot deve condividere il canale Wi-Fi; disconnetti il Wi-Fi per scegliere", "信道无效(2.4G:1-13, 5G:149-165)": "Canale non valido (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Banda e canale non corrispondono"},
+    "es": {"频段": "Banda", "信道": "Canal", "自动": "Auto", "手动": "Manual", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Banda/canal: auto sigue el Wi-Fi conectado; manual solo sin Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "El punto de acceso debe compartir la banda Wi-Fi; desconecta el Wi-Fi para elegir", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "El punto de acceso debe compartir el canal Wi-Fi; desconecta el Wi-Fi para elegir", "信道无效(2.4G:1-13, 5G:149-165)": "Canal inválido (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Banda y canal no coinciden"},
+    "nl": {"频段": "Band", "信道": "Kanaal", "自动": "Auto", "手动": "Handmatig", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Band/kanaal: auto volgt de verbonden Wi-Fi; handmatig alleen zonder Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "Hotspot moet de Wi-Fi-band delen; verbreek Wi-Fi om handmatig te kiezen", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "Hotspot moet het Wi-Fi-kanaal delen; verbreek Wi-Fi om handmatig te kiezen", "信道无效(2.4G:1-13, 5G:149-165)": "Ongeldig kanaal (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Band en kanaal komen niet overeen"},
+    "ru": {"频段": "Диапазон", "信道": "Канал", "自动": "Авто", "手动": "Вручную", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "Диапазон/канал: авто следует подключённому Wi-Fi; вручную только без Wi-Fi (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "Точка доступа должна использовать диапазон Wi-Fi; отключите Wi-Fi для выбора", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "Точка доступа должна использовать канал Wi-Fi; отключите Wi-Fi для выбора", "信道无效(2.4G:1-13, 5G:149-165)": "Неверный канал (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "Диапазон и канал не совпадают"},
+    "ja": {"频段": "バンド", "信道": "チャネル", "自动": "自動", "手动": "手動", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "バンド/チャネル: 自動は接続中Wi-Fiに追従; 手動はWi-Fi未接続時のみ有効 (2.4G:1-13, 5G:149-165)。", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "ホットスポットはWi-Fiと同バンド必須; 手動選択はWi-Fi切断後に", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "ホットスポットはWi-Fiと同チャネル必須; 手動選択はWi-Fi切断後に", "信道无效(2.4G:1-13, 5G:149-165)": "無効なチャネル (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "バンドとチャネルが不一致"},
+    "ko": {"频段": "대역", "信道": "채널", "自动": "자동", "手动": "수동", "频段/信道: 自动跟随已连 WiFi; 手动仅在未连 WiFi 时生效 (2.4G:1-13, 5G:149-165)。": "대역/채널: 자동은 연결된 Wi-Fi를 따름; 수동은 Wi-Fi 미연결 시에만 유효 (2.4G:1-13, 5G:149-165).", "热点须与已连 WiFi 同频段；自选请先断开 WiFi": "핫스팟은 Wi-Fi와 동일 대역 필수; 수동 선택은 Wi-Fi 해제 후", "热点须与已连 WiFi 同信道；自选请先断开 WiFi": "핫스팟은 Wi-Fi와 동일 채널 필수; 수동 선택은 Wi-Fi 해제 후", "信道无效(2.4G:1-13, 5G:149-165)": "잘못된 채널 (2.4G:1-13, 5G:149-165)", "频段与信道不匹配": "대역과 채널 불일치"},
 }
 for _n3l, _n3m in NET3_I18N.items():
     LANG_TABLE.setdefault(_n3l, {}).update(_n3m)
-_DFS_MSG = "已连WiFi处于雷达信道, 不支持并发热点; 请先断开WiFi或改连2.4G/5G 149-165"
+_DFS_MSG = "已连 WiFi 处在雷达信道，不支持并发热点；请先断开 WiFi，或改连 2.4G／5G 149–165"
 NET4_I18N = {
     "en": {_DFS_MSG: "Connected Wi-Fi is on a radar (DFS) channel; concurrent hotspot unsupported. Disconnect Wi-Fi or switch to 2.4G / 5G 149-165 first"},
     "de": {_DFS_MSG: "Verbundenes WLAN nutzt einen Radar-(DFS-)Kanal; gleichzeitiger Hotspot nicht möglich. WLAN trennen oder auf 2.4G / 5G 149-165 wechseln"},
@@ -207,8 +208,11 @@ SOCK_TIMEOUT = 30               # 单连接读写超时秒数, 防慢连接长�
 # 升级方式: 从 GitHub 仓库拉 version.json (清单) 比对版本号, 再下 sentry-viewer.py 覆盖本机文件并重启。
 # 国内直连 raw.githubusercontent 常被 RST/TLS 干扰; 下面几个镜像逐个实测,
 # 全部并发竞速, 任一可用即可; fastly 在 gcore 缓存旧清单时仍能取到新版本。
-APP_VERSION = "3.2.51"
+APP_VERSION = "3.3.0"
 OTA_REPO = os.environ.get("TSF_OTA_REPO", "chyou38/rock3a-tslyun")
+# 机型标识: 只接受同一系列发布的清单。3A 与 SY910 分仓后, 旧镜像/CDN 里可能还躺着
+# 别的机型的清单(例如 SY910 的 3.2.80), 版本号更高但签名同样有效, 必须按 series 拦掉。
+OTA_SERIES = os.environ.get("TSF_OTA_SERIES", "rock3a")
 # 发布渠道: stable=main (稳定版), beta=beta 分支 (测试版)。网页可在「自动更新」下切换。
 OTA_CHANNELS = {"stable": "main", "beta": "beta"}
 _OTA_CHANNEL_DEFAULT = "stable"
@@ -295,6 +299,22 @@ def _ota_verify_sig(payload, sig_b64):
         return False
 
 
+def _ota_series_ok(j):
+    """机型隔离: 3A 与 SY910 各有独立的发布仓库。
+    旧镜像或 CDN 里可能残留另一机型的清单(版本更高且签名有效), 这里按 series 拦掉;
+    没有 series 字段的老清单一律不作为更新来源, 避免把别的机型版本显示成最新。"""
+    if not OTA_SERIES:
+        return True, ""
+    series = str(j.get("series") or "").strip()
+    if series and series != OTA_SERIES:
+        return False, "清单属于其它机型(%s), 已忽略" % series
+    if not series:
+        # 分仓前的老清单没有 series: 可能是本机旧版, 也可能是镜像里别的机型残留。
+        # 一律不参与"最新版"展示与升级, 只保留给回退判断用。
+        return False, "清单缺少机型标识, 不作为本机更新来源"
+    return True, ""
+
+
 def _ota_manifest_trust(raw):
     """返回 (可信, 原因)。升级到更高版本必须签名; 比本机旧的清单允许无签名,
     这样切到新代码的首个版本不会因为上一版清单没签名而整页报错。"""
@@ -314,9 +334,9 @@ def _ota_manifest_trust(raw):
             if len(_OTA_VERIFY_CACHE) > 64:
                 _OTA_VERIFY_CACHE.clear()
             _OTA_VERIFY_CACHE[ck] = bool(ok)
-        if ok:
-            return True, ""
-        return False, "清单签名校验失败"
+        if not ok:
+            return False, "清单签名校验失败"
+        return _ota_series_ok(j)
     if _vtuple(j.get("version")) <= _vtuple(APP_VERSION):
         return True, ""          # 旧清单不产生升级动作, 只用于展示/回退判断
     return False, "新版本清单缺少有效签名"
@@ -900,7 +920,7 @@ def ota_rollback():
         except Exception as ex:
             return False, "写入失败: %s" % ex
     threading.Timer(1.0, _ota_restart).start()
-    msg = "已回滚到上一版本, 服务正在重启…"
+    msg = "已回退到上一版本, 服务正在重启…"
     if restored_side:
         msg += " 配套脚本已回滚: " + ", ".join(restored_side)
     return True, msg
@@ -1123,6 +1143,82 @@ def brand_logo_bytes():
         return b"", "image/jpeg"
 
 
+# ---------- PWA: manifest / 图标 / 最小 service worker ----------
+_PWA_ICON_CACHE = {}
+_PWA_ICON_LOCK = threading.Lock()
+
+
+def pwa_icon_bytes(size):
+    """从当前品牌 LOGO 生成方形容器 PNG; 不新增/改写用户的 LOGO 文件。
+    convert 不可用时回退 ffmpeg; 都失败则原图返回, 前端仍有图标可用。"""
+    data, ctype = brand_logo_bytes()
+    if not data:
+        return b"", "image/png"
+    try:
+        size = max(32, min(1024, int(size)))
+    except (TypeError, ValueError):
+        size = 192
+    key = (hashlib.sha256(data).hexdigest(), size)
+    with _PWA_ICON_LOCK:
+        hit = _PWA_ICON_CACHE.get(key)
+    if hit:
+        return hit
+    cmds = []
+    if shutil.which("convert"):
+        cmds.append(["convert", "-", "-auto-orient", "-resize", "%dx%d^" % (size, size),
+                     "-gravity", "center", "-extent", "%dx%d" % (size, size), "png:-"])
+    if FFMPEG_BIN:
+        cmds.append([FFMPEG_BIN, "-hide_banner", "-loglevel", "error", "-i", "pipe:0",
+                     "-vf", "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d"
+                     % (size, size, size, size), "-frames:v", "1",
+                     "-f", "image2pipe", "-vcodec", "png", "pipe:1"])
+    for cmd in cmds:
+        try:
+            r = subprocess.run(cmd, input=data, capture_output=True, timeout=15)
+            if r.returncode == 0 and r.stdout:
+                out = (r.stdout, "image/png")
+                with _PWA_ICON_LOCK:
+                    _PWA_ICON_CACHE[key] = out
+                return out
+        except Exception:
+            pass
+    return data, ctype
+
+
+def pwa_manifest():
+    """WebToApp / 浏览器识别 PWA 用的最小清单; 名称跟当前品牌走。"""
+    name = (brand_name() or "TSL哨兵云").strip() or "TSL哨兵云"
+    short = "哨兵云" if name in ("TSL哨兵云", "TSL哨兵云盘") else name[:12]
+    return {
+        "name": name,
+        "short_name": short,
+        "description": "TSL哨兵云 · 虚拟哨兵 U盘 / 六路回放 / SEI 行车遥测",
+        "lang": "zh-CN",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "any",
+        "background_color": "#0e1216",
+        "theme_color": "#0d1219",
+        "icons": [
+            {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+        ],
+    }
+
+
+PWA_SW_JS = """const TSF_PWA_VERSION = '__APP_VER__';
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(k => k !== 'tsf-pwa-' + TSF_PWA_VERSION).map(k => caches.delete(k)));
+  await self.clients.claim();
+})()));
+/* 不拦截请求: 通知/OTA/页面永远走网络, 避免 PWA 缓存旧版本; 保留 fetch handler 满足可安装条件。 */
+self.addEventListener('fetch', () => {});
+"""
+
+
 def brand_name():
     """自定义标题名; 空串表示用默认名 (前端按语言取默认值)"""
     return load_settings().get("brand_name") or ""
@@ -1288,8 +1384,17 @@ def auto_update_loop():
 
 HTML = r"""<!DOCTYPE html>
 <html lang="zh"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TSL哨兵云盘</title>
+<meta name="theme-color" content="#0d1219">
+<meta name="application-name" content="TSL哨兵云">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TSL哨兵云">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 <style id="base">
 :root {
   color-scheme: dark;
@@ -1744,7 +1849,7 @@ body.ovfull #tpanel .tp-place { display:none !important; }   /* 播放页只留�
   grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:1px 20px; }
 .tp-rows div { color:var(--text); font-size:13px; padding:3px 0; font-variant-numeric:tabular-nums; }
 .tp-rows .k { color:var(--muted); margin-right:9px; }
-/* ===== 行车数据单行式: 档位 | 方向盘 | 转向灯+车速 | 刹车 | 电门 | 事件地点/坐标 =====
+/* ===== 行车数据单行式: 档位 | 方向盘 | 转向灯+车速 | 刹车 | 油门 | 事件地点/坐标 =====
    位置仍在画面上方。每项统一"值区 34px + 标签区 30px": 值在值区里居中(图标/挡位/车速同一水平线),
    标签一律底对齐(车速的 km/h 占上一行), 各项总高相同, 不再出现高低错位 */
 .tp-hud { display:flex; align-items:flex-end; justify-content:center; gap:0; flex-wrap:wrap; row-gap:6px; }
@@ -2493,7 +2598,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
 <input type="date" id="dpick" class="dpick" onchange="if(this.value) setDate(this.value)">
 <div class="grid-wrap" id="grid"></div>
 <div class="empty" id="empty" style="display:none"><div class="big">📹</div>
-<div>暂无归档视频<br><small style="font-size:12px">车机录制后, 归档同步任务会自动把视频收进来 (镜像需连续空闲3分钟)</small></div></div>
+<div>暂无归档视频<br><small style="font-size:12px">车机录制完成后，归档同步会自动把片段收进来（镜像需连续空闲 3 分钟）</small></div></div>
 
 <div class="player" id="player">
   <div class="ptop">
@@ -2529,8 +2634,8 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
             <span class="tp-labs"><span class="tp-lab">刹车</span></span>
           </span>
           <span class="tp-item tp-drive">
-            <span class="tp-val"><span class="tp-c thr" id="tp-thr" title="电门"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="12" r="10.2"/><path d="M10.1 6.2h3.8a1.3 1.3 0 0 1 1.29 1.47l-.99 8.1a1.35 1.35 0 0 1-1.34 1.18h-1.72a1.35 1.35 0 0 1-1.34-1.18l-.99-8.1A1.3 1.3 0 0 1 10.1 6.2z"/><path d="M9.6 14.2h4.8"/></svg></span></span>
-            <span class="tp-labs"><span class="tp-lab">电门 <b id="tp-thr-n">0%</b></span></span>
+            <span class="tp-val"><span class="tp-c thr" id="tp-thr" title="油门"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="12" r="10.2"/><path d="M10.1 6.2h3.8a1.3 1.3 0 0 1 1.29 1.47l-.99 8.1a1.35 1.35 0 0 1-1.34 1.18h-1.72a1.35 1.35 0 0 1-1.34-1.18l-.99-8.1A1.3 1.3 0 0 1 10.1 6.2z"/><path d="M9.6 14.2h4.8"/></svg></span></span>
+            <span class="tp-labs"><span class="tp-lab">油门 <b id="tp-thr-n">0%</b></span></span>
           </span>
           <span class="tp-item tp-place">
             <span class="tp-val"><span class="tp-lab2"><i>事件地点</i><span id="tp-loc"></span></span></span>
@@ -2571,10 +2676,10 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
   </div>
   <label class="expitem" id="expwm-row" style="border-top:1px solid var(--line2);margin-top:6px;align-items:flex-start">
     <input type="checkbox" id="expwm" style="margin-top:2px">
-    <span style="line-height:1.45">叠加行车信息水印<small style="display:block;color:#7d8894;font-size:11px;margin-top:2px">半透明单行: 时间/位置/车速/挡位/油门/刹车, 基本不挡画面</small></span>
+    <span style="line-height:1.45">叠加行车信息水印<small style="display:block;color:#7d8894;font-size:11px;margin-top:2px">单行半透明：时间、位置、车速、挡位与踏板，基本不挡画面</small></span>
   </label>
   <div class="expitem" id="expfont-row" style="border-top:1px solid var(--line2);margin-top:6px;flex-direction:column;align-items:stretch;gap:7px">
-    <span id="expfont-txt" style="font-size:12px;line-height:1.5;color:#7d8894">水印字体: 检查中…</span>
+    <span id="expfont-txt" style="font-size:12px;line-height:1.5;color:#7d8894">水印字体：检查中…</span>
     <div id="expfont-btns" style="display:none;gap:8px">
       <button class="mini" id="expfont-btn" onclick="installFont()">安装字体</button>
       <button class="mini" id="expfont-up" onclick="document.getElementById('fontfile').click()">上传字体</button>
@@ -2592,14 +2697,14 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <button class="mini" onclick="doPushFeishu()">推送飞书</button>
     <button class="mini primary" onclick="doExport()">合成视频</button>
   </div>
-  <div class="hint" style="margin-top:8px;margin-bottom:0">单选取原文件直接下载(加水印时走本机合成)；多选合成一个多画面视频。下载/打包按所选清晰度导出(首次需等转码)。「推送飞书」按所选画面+水印合成后发到你的飞书私聊 (需已配置推送, 首次合成约1-3分钟)。</div>
+  <div class="hint" style="margin-top:8px;margin-bottom:0">勾选一个片段：直接下载原文件，勾了水印则由本机合成；勾选多个：合成一个多画面视频。下载与打包都按所选清晰度导出，首次需等转码。「推送飞书」按所选画面加水印合成后发到飞书私聊，需先配置推送，首次约 1–3 分钟。</div>
 </div>
 
 <div class="mask" id="mask" onclick="closePanel()"></div>
 
 <div class="livep" id="livep">
   <div class="lvtop">
-    <span class="lvtitle">📡 准实时浏览 <small style="color:#7d8894;font-weight:400">延时约 1~2 分钟</small></span>
+    <span class="lvtitle">📡 准实时浏览 <small style="color:#7d8894;font-weight:400">延时约 1–2 分钟</small></span>
     <span class="lvstatus" id="lv-status"></span>
   </div>
   <div class="lvbody">
@@ -2639,7 +2744,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <button class="stab" id="st-notify" onclick="stab('notify')"><svg class="ic"><use href="#i-bell"/></svg>推送</button>
     <button class="stab" id="st-app" onclick="stab('app')"><svg class="ic"><use href="#i-bell"/></svg>APP 设置</button>
     <button class="stab" id="st-car" onclick="stab('car')"><svg class="ic"><use href="#i-brush"/></svg>车辆个性化</button>
-    <button class="stab" id="st-files" onclick="stab('files')"><svg class="ic"><use href="#i-usb"/></svg>虚拟磁盘</button>
+    <button class="stab" id="st-files" onclick="stab('files')"><svg class="ic"><use href="#i-usb"/></svg>虚拟U盘</button>
     <button class="stab" id="st-net" onclick="stab('net')"><svg class="ic"><use href="#i-globe"/></svg>网络设置</button>
     <button class="stab" id="st-doctor" onclick="stab('doctor')"><svg class="ic"><use href="#i-refresh"/></svg>系统体检</button>
     <button class="stab" id="st-settings" onclick="stab('settings')"><svg class="ic"><use href="#i-gear"/></svg>设置</button>
@@ -2697,7 +2802,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
       </select>
       <input class="ninput" id="net-ap-ch" type="number" min="1" max="165" style="width:90px;display:none" placeholder="信道">
     </div>
-    <div class="hint">频段/信道可自动跟随 WiFi；本机热点仅支持 2.4G。</div>
+    <div class="hint">频段与信道可自动跟随 WiFi；本机热点仅支持 2.4G。</div>
     <div class="hint">未连 WiFi 时默认 2.4G ch6；客户端分配 192.168.50.x，共享有线上网。</div>
     <div class="brandrow"><button class="primary" onclick="netApplyAp()">应用热点设置</button></div>
     <b style="font-size:13px;margin-top:10px;display:block">蓝牙</b>
@@ -2722,7 +2827,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
   </div>
   <div id="tab-fan" style="display:none">
     <div class="stabsec">风扇</div>
-    <div class="hint">自动：45°C 以下停转，45.5°C 起转（最低 50%），75°C 全速；手动立即生效。</div>
+    <div class="hint">自动温控：低于 45°C 停转，到 45.5°C 起转（最低 50%），75°C 全速；切到手动立即生效。</div>
     <div class="brandrow" style="margin-top:8px">
       <select id="fan-mode" class="storage-select" onchange="fanModeChange()">
         <option value="auto">自动温控</option>
@@ -2740,8 +2845,8 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
   </div>
   <div id="tab-audio" style="display:none">
     <div class="stabsec">锁车语音</div>
-    <div class="hint">音频写入车机U盘根目录；命名为 LockChime.wav 即为锁车音，随归档同步写入。</div>
-    <label class="upbtn">＋ 上传音频 (wav/mp3, &lt;1MB)<input type="file" id="audio-file" accept=".wav,.mp3" hidden></label>
+    <div class="hint">音频写入车机U盘根目录，命名成 LockChime.wav 就是锁车音，随归档同步写入。</div>
+    <label class="upbtn">＋ 上传音频（wav/mp3，小于 1 MB）<input type="file" id="audio-file" accept=".wav,.mp3" hidden></label>
     <div class="hint" style="color:#4cc38a">⏳ 待写入车机U盘:</div>
     <div id="audio-list"></div>
     <div class="hint" style="color:#4cc38a">✅ 已写入:</div>
@@ -2749,7 +2854,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
   </div>
   <div id="tab-wraps" style="display:none">
     <div class="stabsec sep">涂装 / 牌照</div>
-    <div class="hint">图片写入车机U盘 Wraps/ 目录，在车机端选择启用；连接时短暂断开车机读取，用完点「恢复车机导出」。</div>
+    <div class="hint">图片写入车机U盘的 Wraps/ 目录，在车机端选择启用；连接时会短暂断开车机读取，用完点「恢复车机导出」。</div>
     <div id="wraps-status"></div>
     <label class="upbtn" id="wraps-upbtn">＋ 上传图片到 Wraps/ (png/jpg/webp, ≤100MB)<input type="file" id="wraps-file" accept=".png,.jpg,.jpeg,.webp" hidden multiple></label>
     <div id="wraps-grid" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"></div>
@@ -2763,7 +2868,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <div id="drivelock-panel" class="pwwrap" style="margin-bottom:10px">
       <div class="arc-clean-head"><b>行车锁</b><span class="ust-pill" id="drivelock-state">…</span></div>
       <label class="dlk"><input id="drivelock-on" type="checkbox" onchange="saveDriveLock()"><span>行车中锁定虚拟U盘</span></label>
-      <div class="hint">车机写入时禁读虚拟U盘，停车自动解锁；归档区回放不受影响。</div>
+      <div class="hint">车机写入时禁读虚拟U盘，停车后自动解锁；归档区回放不受影响。</div>
     </div>
     <div id="storage-panel" class="storage-card">
       <div class="storage-head">
@@ -2778,7 +2883,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
       <div id="storage-firsthint" class="hint" style="margin-top:6px"></div>
       <div id="storage-disks" style="margin-top:8px"></div>
       <div class="storage-alloc">
-        <b style="font-size:12.5px">新建存储方案 <span class="storage-danger">(会清空所选硬盘)</span></b>
+        <b style="font-size:12.5px">新建存储方案 <span class="storage-danger">（会清空所选硬盘）</span></b>
         <div class="storage-form-row">
           <span>选择硬盘</span>
           <select id="alloc-device" class="storage-select" onchange="allocSizeTouched=false;storageAllocCalc()"></select>
@@ -2827,7 +2932,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
           <input id="pw-lowwater" class="arc-input" type="number" min="5" max="30" step="1" inputmode="numeric" oninput="pwEditing=true">
           <span class="hint">% 自动清理</span>
         </div>
-        <div class="hint">播放时暂停，停止后按设定恢复；360P 优先，480P/720P 空闲补档。</div>
+        <div class="hint">播放时暂停，停止后按设定恢复；优先 360P，空闲时补 480P/720P。</div>
       </div>
       <div class="arc-clean">
         <div class="arc-clean-head"><b>归档同步</b><span class="hint" id="arc-sync-state">…</span></div>
@@ -2882,13 +2987,13 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
           </select>
           <span class="hint">自动清理到水位+5%</span>
         </div>
-        <div class="hint">按天数/水位统一清理最旧事件。</div>
+        <div class="hint">按保留天数与磁盘水位，统一清理最旧事件。</div>
         <div class="hint" id="arc-clean-msg"></div>
       </div>
     </div>
     <div id="purge-box" class="fm-purge">
       <button onclick="purgeTeslaCam()"><svg class="ic"><use href="#i-trash"/></svg>清空 TeslaCam 全部录像</button>
-      <span class="hint">仅清空 TeslaCam/ 内录像并保留目录结构；Boombox、Wraps 等不受影响。需先连接 U 盘。</span>
+      <span class="hint">只清空 TeslaCam/ 里的录像，保留目录结构；Boombox、Wraps 不受影响。需先连上车机U盘。</span>
     </div>
     <div id="dir-nav" style="display:none">
       <div style="display:flex;gap:8px;margin-bottom:10px">
@@ -2896,7 +3001,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
         <button onclick="goDir(document.getElementById('dest-dir').value)" style="background:#e8443f;border:none;color:#fff;border-radius:8px;padding:0 14px;font-size:12px;cursor:pointer">跳转</button>
       </div>
       <div id="crumb" style="font-size:12px;color:#5ea9ff;margin-bottom:8px;line-height:1.8"></div>
-      <label class="upbtn" id="upbtn">＋ 上传文件到当前目录 (任意类型, ≤100MB)<input type="file" id="anyfile-file" hidden></label>
+      <label class="upbtn" id="upbtn">＋ 上传文件到当前目录（任意类型，≤100 MB）<input type="file" id="anyfile-file" hidden></label>
       <div id="fm-bar" class="fm-bar">
         <div class="row" style="justify-content:space-between;margin-bottom:8px">
           <label class="row" style="cursor:pointer;font-size:12.5px;gap:6px">
@@ -2923,6 +3028,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <div class="hint">哨兵触发时推送时间、位置、原因和画面到飞书；默认私聊仅本人可见，视频推送仅支持私聊。</div>
     <label class="nrow"><span>启用推送</span><input type="checkbox" id="nt-en"></label>
     <label class="nrow"><span>也推手动保存</span><input type="checkbox" id="nt-saved"></label>
+    <label class="nrow"><span>登录提醒（飞书需开启推送，APP 需开启 APP 通知）</span><input type="checkbox" id="nt-login"></label>
     <select class="ninput" id="nt-mode">
       <option value="dm">私聊推送 — 只有我本人能看到</option>
       <option value="group">群机器人 — 群里所有人都能看到</option>
@@ -2948,14 +3054,14 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <input class="ninput" id="nt-secret" type="password" placeholder="App Secret (已保存则留空表示不修改)">
     <input class="ninput" id="nt-hook" placeholder="群机器人 webhook (仅群推送需要): https://open.feishu.cn/open-apis/bot/v2/hook/...">
     <input class="ninput" id="nt-url" placeholder="查看链接前缀 (可选): http://你的域名:端口">
-    <div class="nrow"><span>延迟推送</span><input class="ninput num" id="nt-delay" type="number" min="5" max="600"> <span class="hint2">秒 (等片段写完再推)</span></div>
+    <div class="nrow"><span>延迟推送</span><input class="ninput num" id="nt-delay" type="number" min="5" max="600"> <span class="hint2">秒（等片段写完再推）</span></div>
     <div class="updbtns">
       <button class="mini primary" onclick="ntSave()">保存设置</button>
       <button class="mini" onclick="ntTest()">发送测试</button>
     </div>
     <div class="hint" id="nt-msg"></div>
     <div class="stabsec sep">巡检告警</div>
-    <div class="hint">勾选才推飞书；不勾只写日志。巡检每 10 秒一轮。</div>
+    <div class="hint">勾选后才会推飞书，不勾只写日志；巡检每 10 秒一轮。</div>
     <label class="nrow"><span>服务异常（服务停了/重启）</span><input type="checkbox" id="watch-svc" onchange="watchSave('watch_svc',this.checked)"></label>
     <label class="nrow"><span>内存不足（可用低于 150MB）</span><input type="checkbox" id="watch-mem" onchange="watchSave('watch_mem',this.checked)"></label>
     <label class="nrow"><span>解码异常（MPP buffer NULL）</span><input type="checkbox" id="watch-mpp" onchange="watchSave('watch_mpp',this.checked)"></label>
@@ -2963,8 +3069,10 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <label class="nrow"><span>内核 OOM / panic</span><input type="checkbox" id="watch-oom" onchange="watchSave('watch_oom',this.checked)"></label>
   </div>
   <div id="tab-app" style="display:none">
-    <div class="hint">给 WebToApp / PWA 的独立通知通道。飞书推送可同时保留；这里只负责把哨兵事件写入 APP 待取队列。</div>
+    <div class="hint">给 WebToApp / PWA 的独立通知通道：把哨兵事件写进 APP 待取队列，飞书推送可同时保留。</div>
     <label class="nrow"><span>启用 APP 通知</span><input type="checkbox" id="app-en"></label>
+    <label class="nrow"><span>内网免令牌 WebSocket</span><input type="checkbox" id="app-open"></label>
+    <div class="hint">默认关闭。仅在手机走 Tailscale/内网反代接入时生效；公网直连仍然拒绝。开启后 App 的 WebSocket 地址可不带 token，认证 Token 留空。</div>
     <div class="nrow"><span>APP 访问令牌</span><input class="ninput" id="app-token" readonly autocomplete="off"></div>
     <div class="brandrow">
       <button class="mini" onclick="appToggleEye()">显示 / 隐藏</button>
@@ -2972,8 +3080,10 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
       <button class="mini" onclick="appRotate()">重新生成</button>
     </div>
     <div class="nrow"><span>轮询地址</span><input class="ninput" id="app-url" readonly autocomplete="off"></div>
+    <div class="nrow"><span>WebSocket 地址</span><input class="ninput" id="app-ws" readonly autocomplete="off"></div>
     <div class="brandrow">
       <button class="mini" onclick="appCopyUrl()">复制轮询地址</button>
+      <button class="mini" onclick="appCopyWs()">复制 WebSocket 地址</button>
       <button class="mini primary" onclick="appTest()">发送测试通知</button>
     </div>
     <div class="hint" id="app-msg"></div>
@@ -2984,13 +3094,15 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <div class="stabsec sep">WebToApp 配置</div>
     <div class="hint">
       目标 URL 用 Tailscale 的 HTTPS 地址，不要用 192.168 内网 IP。<br>
-      WebToApp → 通知：开启通知权限，URL 轮询填上面的地址，间隔 15–30 秒；通知点击跳到对应事件。<br>
-      手机上的 Tailscale 要保持连接，否则 App 打不开页面，也轮询不到通知。
+      WebToApp → 通知：选「WebSocket 推送」，URL 填上面的 WebSocket 地址，认证 Token 可不填（地址里已带 token）；这样事件触发就会立即弹通知，不用等轮询。<br>
+      轮询作为备用：类型选「轮询通知」，URL 填轮询地址，间隔最小 5 分钟（客户端写死）。两种方式只选一种，避免重复弹。<br>
+      如果手机端一直“连接中”，打开上面的「内网免令牌 WebSocket」保存，App 里 token 可以留空；只在 Tailscale/内网接入时有效。<br>
+      手机上的 Tailscale 要保持连接，否则 App 打不开页面，也连不上 WebSocket。
     </div>
   </div>
   <div id="tab-doctor" style="display:none">
     <div class="stabsec">系统体检</div>
-    <div class="hint">只读检查服务、接口、媒体、存储与归档；不重启服务、不修改配置。进入页面不会读取日志，点「立即检查」才会体检并生成本次开机全量日志。</div>
+    <div class="hint">只读检查服务、接口、媒体、存储与归档，不重启服务、不改配置；进入页面不读日志，点「立即检查」才跑体检，并生成本次开机全量日志。</div>
     <div class="doctorbar">
       <button class="mini" id="doctor-run" onclick="doctorRun(true)">立即检查</button>
       <span class="doctor-state" id="doctor-state">尚未检查</span>
@@ -3003,7 +3115,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
   </div>
   <div id="tab-auth" style="display:none">
     <b style="font-size:13px">图标与名称</b>
-    <div class="hint">标题栏图标与名称，改完立即生效；名称留空用默认。</div>
+    <div class="hint">标题栏图标与名称，改完立即生效；名称留空则用默认。</div>
     <div class="brandbox">
       <img class="blogo" id="brand-prev" src="/api/brand/logo" alt="">
       <div class="brandmeta"><b id="brand-prevname">TSL哨兵云盘</b><span>标题栏效果</span></div>
@@ -3027,7 +3139,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <div class="hint" id="usr-msg"></div>
 
     <b style="font-size:13px;display:block;margin-top:18px">密码</b>
-    <div class="hint">改完本机自动重新登录，其它设备登录状态立即失效。</div>
+    <div class="hint">改完本机会自动重新登录，其他设备的登录状态立即失效。</div>
     <input class="ninput" id="pw-old" type="password" placeholder="当前密码" autocomplete="current-password">
     <input class="ninput" id="pw-new" type="password" placeholder="新密码 (至少 6 位)" autocomplete="new-password">
     <input class="ninput" id="pw-new2" type="password" placeholder="再输一次新密码" autocomplete="new-password">
@@ -3051,13 +3163,13 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <div class="hint" style="color:#8b96a3">自动：局域网内原画，公网或 Tailscale 用 360p。</div>
     <div class="updrow"><span class="updk">播放模式</span>
       <select id="play-mode" class="arc-select" onchange="setPlayMode(this.value)">
-        <option value="auto">自动 (局域网六路原生 / 远程服务端合成)</option>
+        <option value="auto">自动（局域网六路原生／远程服务端合成）</option>
         <option value="native">六路原生</option>
         <option value="composite">服务端合成</option>
       </select>
     </div>
     <div class="hint" id="play-mode-state">—</div>
-    <div class="hint" style="color:#8b96a3">盒端把多路拼成一条流传，远程只占一条连接；仅支持连续播放，20 秒无画面自动退回六路原生。</div>
+    <div class="hint" style="color:#8b96a3">盒子把多路拼成一路推流，远程只占一条连接；仅支持连续播放，20 秒无画面会自动退回六路原生。</div>
     <div class="updrow"><span class="updk">打开默认视角</span>
       <select id="open-view" class="arc-select" onchange="setOpenView(this.value)">
         <option value="all">六路全景</option>
@@ -3075,7 +3187,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
         <input type="checkbox" id="open-autoplay" checked onchange="setOpenAutoplay(this.checked)">
       </label>
     </div>
-    <div class="hint">默认视角为打开视频的初始画面；关闭自动播放时先显示模糊占位，点播放才开始。</div>
+    <div class="hint">默认视角是打开视频时的初始角度；关掉自动播放后先显示模糊占位，点播放才开始。</div>
     <div class="updrow"><span class="updk">视频播放详细信息</span>
       <label class="updauto" style="margin:0" title="开启后每个视频格左上角叠加显示实际播放参数"><span>显示</span>
         <input type="checkbox" id="dbg-play" onchange="setDbgPlay(this.checked)">
@@ -3088,7 +3200,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     </div>
     <div class="hint" id="speed-result">—</div>
     <div class="hint" id="dbg-net">—</div>
-    <div class="hint" style="color:#8b96a3">8 秒无进度自动降档（原画→1080p→720p→480p→360p）；6 路高画质占满上行，省流量可选 360p。</div>
+    <div class="hint" style="color:#8b96a3">8 秒无进度自动降档（原画→1080p→720p→480p→360p）；六路高画质会占满上行，省流量可选 360p。</div>
   </div>
   <div id="tab-skin" style="display:none">
     <div class="stabsec sep">网页背景</div>
@@ -3149,14 +3261,14 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
         <option value="beta">测试版 (beta)</option>
       </select>
     </div>
-    <div class="hint" id="upd-chanhint">测试版更新更早、可能有 bug；出问题可点下方「回滚到上一版本」。</div>
+    <div class="hint" id="upd-chanhint">测试版更新更早、可能有 bug；出问题可点下方「回退到上一版本」。</div>
     <div class="updbtns">
       <button class="mini" id="upd-check" onclick="otaCheck(true)">检查更新</button>
       <button class="mini primary" id="upd-go" onclick="otaApply()" disabled>立即升级</button>
     </div>
     <div class="hint" id="upd-msg"></div>
-    <div class="updbtns"><button class="mini" id="upd-rb" onclick="otaRollback()" style="display:none">↩ 回滚到上一版本</button></div>
-    <div class="hint">从 GitHub 及镜像拉取最新程序并重启服务（约 5 秒）；配置、录像、登录信息不受影响。</div>
+    <div class="updbtns"><button class="mini" id="upd-rb" onclick="otaRollback()" style="display:none">↩ 回退到上一版本</button></div>
+    <div class="hint">从 GitHub 与加速镜像拉取最新程序并重启服务（约 5 秒），配置、录像与登录信息不受影响。</div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -3164,7 +3276,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
 <div class="cropmask" id="crop">
   <div class="croppanel">
     <div class="cropt">裁切图标</div>
-    <div class="croph">拖动图片改位置, 滑块缩放 · 圆内就是最终显示效果</div>
+    <div class="croph">拖动图片改位置，滑块缩放；圆内就是最终显示效果</div>
     <div class="cropstage" id="crop-stage"><canvas id="crop-canvas"></canvas></div>
     <div class="cropzoom"><span>缩放</span><input type="range" id="crop-zoom" min="1" max="3" step="0.01" value="1" oninput="cropSetZoom(this.value)"></div>
     <div class="cropbtns">
@@ -3220,9 +3332,9 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
     <div class="stt">正在合成多画面视频</div>
     <div class="stbar"><div class="stfill" id="stfill"></div></div>
     <div class="stpct" id="stpct">0%</div>
-    <div class="sthint" id="sthint">任务在设备后台运行, 可以关掉这个窗口</div>
+    <div class="sthint" id="sthint">任务在盒子后台运行，可以关掉这个窗口</div>
     <div style="display:flex;justify-content:flex-end;margin-top:12px">
-      <button class="mini" onclick="document.getElementById('stitch').classList.remove('open')">后台运行, 关闭</button>
+      <button class="mini" onclick="document.getElementById('stitch').classList.remove('open')">后台运行，关闭</button>
     </div>
   </div>
 </div>
@@ -3234,7 +3346,7 @@ html[data-style="pixel"] .stylepick .sw i { border:1px solid var(--line); }
       保留
       <select id="libttl" onchange="libSetTtl(this.value)"
         style="background:transparent;color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:2px 6px;font-size:12px"></select>
-      天（1~180 天，超期自动清理）
+      天（1–180 天，超期自动清理）
     </div>
     <div id="libjobs" style="display:none;margin:8px 0 0"></div>
     <div id="librows" style="max-height:58vh;overflow:auto;margin:8px 0"></div>
@@ -5574,7 +5686,7 @@ async function refreshLive() {
     tset('storvusb', dk.img_used != null ? dk.img_used : dk.img_real, dk.img_nominal,
          'storvusbbar');
     const vu = document.getElementById('storvusb');
-    if (vu) vu.title = t('车机 U 盘里已写入的数据 / 车机看到的容量');
+    if (vu) vu.title = t('车机 U盘里已写入的数据 / 车机看到的容量');
     // 归档区: 已归档 / 用户分配额度; 未设额度才回退到已归档+盘剩余
     const arcTot = dk.arc_total > 0 ? dk.arc_total : (dk.arc_used || 0) + (dk.arc_free || 0);
     tset('storarc', dk.arc_used, arcTot, 'storarcbar');
@@ -8221,7 +8333,7 @@ function stab(which) {
   if (which === 'notify') ntLoad();
   if (which === 'app') appLoad();
   if (which === 'auth') { pwLoad(); refreshBrand(); }
-  if (which === 'files') {           /* 进虚拟磁盘默认展开存储信息, 10 秒自动刷新 */
+  if (which === 'files') {           /* 进虚拟U盘默认展开存储信息, 10 秒自动刷新 */
     refreshStorage(); loadDriveLock();
     if (!storageTimer) storageTimer = setInterval(() => { if (!document.hidden) refreshStorage(); }, 10000);
   }
@@ -8731,6 +8843,7 @@ async function ntLoad() {
     const j = await (await fetch('/api/notify', { cache: 'no-store' })).json();
     document.getElementById('nt-en').checked = !!j.enabled;
     document.getElementById('nt-saved').checked = !!j.saved;
+    document.getElementById('nt-login').checked = j.login_notify !== false;
     document.getElementById('nt-mode').value = j.mode || 'dm';
     document.getElementById('nt-media').value = j.media || 'thumb';
     document.getElementById('nt-quality').value = j.quality || '480p';
@@ -8771,6 +8884,7 @@ async function ntSave() {
   const body = {
     enabled: document.getElementById('nt-en').checked,
     saved: document.getElementById('nt-saved').checked,
+    login_notify: document.getElementById('nt-login').checked,
     mode: document.getElementById('nt-mode').value,
     media: document.getElementById('nt-media').value,
     quality: document.getElementById('nt-quality').value,
@@ -8808,7 +8922,7 @@ async function ntTest() {
 }
 
 /* ---------- APP 设置: WebToApp / PWA 轮询通道 ---------- */
-let appReal = '', appHidden = true, appBase = '';
+let appReal = '', appHidden = true, appBase = '', appWsBase = '';
 function appSetToken(v) {
   appReal = String(v || '');
   const el = document.getElementById('app-token');
@@ -8817,6 +8931,10 @@ function appSetToken(v) {
   if (url) url.value = appReal
     ? appBase + (appHidden ? '?token=••••••••' : '?token=' + encodeURIComponent(appReal))
     : appBase;
+  const ws = document.getElementById('app-ws');
+  if (ws) ws.value = appReal
+    ? appWsBase + (appHidden ? '?token=••••••••' : '?token=' + encodeURIComponent(appReal))
+    : appWsBase;
 }
 function appToggleEye() {
   appHidden = !appHidden;
@@ -8824,6 +8942,9 @@ function appToggleEye() {
 }
 function appUrlFull() {
   return appBase + (appReal ? '?token=' + encodeURIComponent(appReal) : '');
+}
+function appWsFull() {
+  return appWsBase + (appReal ? '?token=' + encodeURIComponent(appReal) : '');
 }
 function appCopyToken() {
   if (!appReal) { toast('请先保存并启用 APP 通知'); return; }
@@ -8833,22 +8954,31 @@ function appCopyUrl() {
   if (!appReal) { toast('请先保存并启用 APP 通知'); return; }
   copyText(appUrlFull(), '轮询地址已复制');
 }
+function appCopyWs() {
+  if (!appReal) { toast('请先保存并启用 APP 通知'); return; }
+  copyText(appWsFull(), 'WebSocket 地址已复制');
+}
 async function appLoad() {
-  appBase = location.origin + '/api/app/notifications';
+  appBase = location.origin + '/api/app/poll';
+  appWsBase = location.origin.replace(/^http/, 'ws') + '/api/app/ws';
   const m = document.getElementById('app-msg');
   try {
     const j = await (await fetch('/api/notify', { cache: 'no-store' })).json();
     document.getElementById('app-en').checked = !!j.app_enabled;
+    const openEl = document.getElementById('app-open');
+    if (openEl) openEl.checked = !!j.app_ws_open;
     appSetToken(j.app_token || '');
     const st = document.getElementById('app-stat');
     if (st) {
       const pending = Number(j.app_pending || 0);
       const last = j.app_last || {};
-      st.textContent = '待取 ' + pending + ' 条' + (last.title ? ' · 最近: ' + last.title : '');
+      st.textContent = '待取 ' + pending + ' 条'
+        + ' · WebSocket ' + (Number(j.app_ws_active || 0) > 0 ? '已连接' : '未连接')
+        + (last.title ? ' · 最近: ' + last.title : '');
     }
     if (m) {
       m.textContent = j.app_enabled
-        ? '已启用；手机端用上面的轮询地址。'
+        ? '已启用；优先用 WebSocket 实时推送，轮询地址作为备用。'
         : '未启用；勾选后保存会生成随机令牌。';
       m.style.color = j.app_enabled ? '#4cc38a' : '';
     }
@@ -8858,12 +8988,13 @@ async function appLoad() {
 }
 async function appSave() {
   const on = document.getElementById('app-en').checked;
+  const open = document.getElementById('app-open').checked;
   const m = document.getElementById('app-msg');
   if (m) { m.textContent = '保存中…'; m.style.color = ''; }
   try {
     const j = await (await fetch('/api/notify/save', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ app_enabled: on })
+      body: JSON.stringify({ app_enabled: on, app_ws_open: open })
     })).json();
     if (m) {
       m.textContent = (j.ok ? '✅ 已保存' : '❌ ' + (j.msg || '保存失败'));
@@ -9050,7 +9181,7 @@ async function setUpdateChannel(ch) {
     })).json();
     if (!j.ok) throw new Error(j.msg || '保存失败');
     if (hint) hint.textContent = ch === 'beta'
-      ? '已切换到测试版: 更新更早、可能有 bug；出问题可点下方「回滚到上一版本」。'
+      ? '已切换到测试版: 更新更早、可能有 bug；出问题可点下方「回退到上一版本」。'
       : '已切换到稳定版: 只接收正式发布。';
     toast(ch === 'beta' ? '✅ 已切换到测试版' : '✅ 已切换到稳定版');
     setTimeout(() => otaCheck(true), 400);
@@ -9465,12 +9596,12 @@ async function purgeTeslaCam() {
   if (!confirm('⚠️ 将永久删除车机U盘 TeslaCam/ 内的全部录像文件与事件文件夹。\n\n' +
     '• 保留 TeslaCam 及 RecentClips / SavedClips / SentryClips 目录结构\n' +
     '• 不影响 Boombox、Wraps 等其他根目录\n' +
-    '• 需先连接 U 盘 (会临时断开车机读取)\n\n确定继续吗？')) return;
+    '• 需先连接 U盘 (会临时断开车机读取)\n\n确定继续吗？')) return;
   if (!confirm('再次确认：此操作不可撤销，确认清空全部录像？')) return;
   await fmSend({ area: 'usb', op: 'purge_teslacam', items: [] });
 }
 /* ---------- 涂装 (Wraps) ---------- */
-let wrapAttached = false;   // 与文件管理共用同一个 U 盘管理状态
+let wrapAttached = false;   // 与文件管理共用同一个 U盘管理状态
 function wrapStatusHtml(attached) {
   if (!attached) return '';
   return '<div class="usbstrip on" style="margin-bottom:10px"><span class="ust-dot"></span><div class="ust-body">' +
@@ -10366,7 +10497,7 @@ LOSETUP = os.environ.get("TSF_LOSETUP") or "losetup"
 GADGET_DIR = os.environ.get("TSF_GADGET", "/sys/kernel/config/usb_gadget/g1")
 CAR_ACTIVE_SEC = float(os.environ.get("TSF_SENTRY_IDLE_MIN", "3")) * 60
 USB_AUTO_DETACH = int(os.environ.get("TSF_USB_AUTO_DETACH", "180"))  # 秒, 无操作自动恢复导出
-# 跨进程 U 盘互斥: 网页挂载(排他) / tesla-sync.sh(排他) / usb-selfheal.sh(排他) /
+# 跨进程 U盘互斥: 网页挂载(排他) / tesla-sync.sh(排他) / usb-selfheal.sh(排他) /
 # tesla-live-sync.py(共享) 共用同一锁文件; 排他锁在整个挂载周期内持有。
 # 设备实测 BusyBox flock 与 Python fcntl.flock 可互锁。
 USB_LOCK_FILE = os.environ.get("TSF_USB_LOCK", "/tmp/tsf-usb.lock")
@@ -10491,13 +10622,13 @@ def usb_connect_gate():
         return True, ""
     recheck = request_sei_recheck()
     if recheck is None:
-        return False, "行车锁：即时 SEI 复检未完成，暂不读取虚拟U盘；请确认同步服务正常后重试"
+        return False, "行车锁：还没完成车辆状态复检，暂不读取虚拟U盘，请等同步服务正常后重试"
     if recheck.get("driving") is True:
         return False, "行车锁：即时 SEI 复检确认正在行车，暂不读取虚拟U盘；停车后重试"
     if recheck.get("driving") is None:
-        return False, "行车锁：即时 SEI 复检无法判定（片段不足/无SEI），按保护优先暂不读取虚拟U盘"
+        return False, "行车锁：最近片段不足以判断车辆状态（片段缺失或无 SEI），按保护优先暂不读取虚拟U盘"
     if car_active_for_usb():
-        return False, "行车锁：车机近 3 分钟仍有行车写入，暂不能读取虚拟U盘；停车 3 分钟后自动解锁，归档区可正常回放"
+        return False, "行车锁：车机近 3 分钟仍在写入行车录像，暂不能读取虚拟U盘；停车满 3 分钟自动解锁，归档区仍可回放"
     return True, ""
 
 
@@ -10517,7 +10648,7 @@ def usb_attach():
                 break
             time.sleep(0.4)
         else:
-            return False, "U盘正被其它任务占用 (归档/自愈/同步), 稍后再试"
+            return False, "U盘正被其他任务占用（归档／自愈／同步），稍后再试"
         try:
             os.makedirs(MNT, exist_ok=True)
         except OSError as ex:
@@ -10525,7 +10656,7 @@ def usb_attach():
             return False, "创建挂载点失败: " + str(ex)
         if not _gadget_rebind(False):  # 停止导出
             _release_usb_flock()
-            return False, "OTG 导出未能断开, 为避免与主机读写冲突本次未挂载"
+            return False, "OTG 导出没能断开，为避免与主机读写冲突，本次未挂载"
         time.sleep(1)
         global LOOPDEV
         LOOPDEV = _pick_loop()
@@ -11574,7 +11705,7 @@ def ap_apply(enable, ssid, psk, band="auto", ch_mode="auto", ch_manual=0):
             if band == "5g":
                 return False, "当前网卡不支持5G热点, 请选择2.4G"
             if ch_mode == "manual" and ch_manual > 13:
-                return False, "当前网卡热点仅支持2.4G(信道1-13)"
+                return False, "当前网卡热点仅支持 2.4G（信道 1–13）"
             band = "auto"
             c["AP_ENABLE"], c["AP_BAND"] = mode, "2g"
             with open(AP_CONF, "w") as fh:
@@ -11591,9 +11722,9 @@ def ap_apply(enable, ssid, psk, band="auto", ch_mode="auto", ch_manual=0):
             if dfs_need and _wifi_driver() != "iwlwifi":
                 return False, "已连WiFi处于雷达信道, 当前网卡不支持AP雷达检测; 请断开WiFi或改连2.4G/5G 149-165"
             if band != "auto" and band != sb:
-                return False, "热点须与已连WiFi同频段; 自选请先断开WiFi"
+                return False, "热点须与已连 WiFi 同频段；自选请先断开 WiFi"
             if ch_mode == "manual" and ch_manual != sc:
-                return False, "热点须与已连WiFi同信道; 自选请先断开WiFi"
+                return False, "热点须与已连 WiFi 同信道；自选请先断开 WiFi"
             hw, ch = sb, sc
         elif ch_mode == "manual":
             if not (1 <= ch_manual <= 13 or ch_manual in (149, 153, 157, 161, 165)):
@@ -11973,9 +12104,9 @@ def _otg_info():
 
 
 # ---------- USB 自愈狗 ----------
-# 车机把 U 盘弹出/异常断开后，不等人点「连接」也不等 cron：1s 级检查，
+# 车机把 U盘弹出/异常断开后，不等人点「连接」也不等 cron：1s 级检查，
 # 优先热写回 LUN（不摘 NCM/ACM），失败才做完整 gadget 恢复。
-# 所有动作都必须先拿 usb_lock + /tmp/tsf-usb.lock；网页管理、归档、同步在用 U 盘时完全不碰。
+# 所有动作都必须先拿 usb_lock + /tmp/tsf-usb.lock；网页管理、归档、同步在用 U盘时完全不碰。
 USB_GUARD_ENABLED = os.environ.get("TSF_USB_GUARD", "1").strip().lower() not in (
     "0", "false", "off", "no", "disabled")
 USB_GUARD_INTERVAL = 1.0
@@ -12320,7 +12451,7 @@ def _usb_guard_media_cycle():
         return False, "没有可用的 mass_storage LUN"
     try:
         with open(path, "w") as f:
-            f.write("\n")              # configfs: 空介质 = 主机看到 U 盘拔出
+            f.write("\n")              # configfs: 空介质 = 主机看到 U盘拔出
         time.sleep(0.35)
         with open(path, "w") as f:
             f.write(IMG)               # 再插回同一镜像
@@ -13085,7 +13216,7 @@ def reclaim_ghost_allocations():
 
 def live_latest():
     """归档里最新的 RecentClips 片段组与其入库时间 (秒); 没有返回 ("", 0)。
-    片段由 tesla-live-sync.py 在后台持续只读同步进归档 (不打断车机), 延时约 1~2 分钟。"""
+    片段由 tesla-live-sync.py 在后台持续只读同步进归档 (不打断车机), 延时约 1–2 分钟。"""
     base = os.path.join(ARCHIVE, "RecentClips")
     try:
         cands = sorted((n for n in _safe_listdir(base)
@@ -13899,7 +14030,7 @@ def usb_sync_busy():
     """live-sync 正在搬新录像(持 USB 共享锁) → True, 后台预热/缩略图让路。
     2026-11-25 实测: 新事件落盘 + live-sync 逐路拷贝 + 预缓冲硬转三峰叠加,
     CMA 被占到 0、load 冲 4.8, 播放排队 60-90s。探测方式: 对同一把锁试独占,
-    拿不到就说明 live-sync(LOCK_SH)或网页 U 盘管理(LOCK_EX)正在干活。1s 缓存防抖。"""
+    拿不到就说明 live-sync(LOCK_SH)或网页 U盘管理(LOCK_EX)正在干活。1s 缓存防抖。"""
     now = time.time()
     if now - _SYNC_BUSY_CACHE["ts"] < 1.0:
         return _SYNC_BUSY_CACHE["v"]
@@ -13927,7 +14058,7 @@ CAR_TRAN_SEM = threading.BoundedSemaphore(2)   # 车机写入期间转码并发�
 
 
 def car_writing():
-    """车机 10s 内写过 U 盘 → True。写入期间: 转码并发 3→2 且钉在 0-2 核,
+    """车机 10s 内写过 U盘 → True。写入期间: 转码并发 3→2 且钉在 0-2 核,
     第 4 核留给 OTG/gadget 内核线程与 live-sync; 车机不写则全额 4 核。1s 探测缓存。"""
     now = time.time()
     if now - _CAR_WRITE["ts"] < 1.0:
@@ -14055,7 +14186,7 @@ def drive_lock_on():
 
 def car_active_for_usb():
     """车机近 CAR_ACTIVE_SEC 有写入且属于行车记录 -> True。
-    停车哨兵/手动保存写入不算行车, 允许临时挂载 U 盘管理。
+    停车哨兵/手动保存写入不算行车, 允许临时挂载 U盘管理。
     状态未知/超时读取不到 write-cat 时按行车处理, 宁可多挡。"""
     if not drive_lock_on() or not car_host_connected():
         return False
@@ -14107,7 +14238,7 @@ def drive_watch_loop(stop_event=None):
             on = drive_lock_on()
             sentry_only = sentry_writing_only()
             # 特斯拉约 1 分钟写一次, 10s 的 mtime 窗口会在两次写入之间误判空闲;
-            # 行车锁按"近 3 分钟有行车写入"计算, 停车哨兵写入不锁 U 盘。
+            # 行车锁按"近 3 分钟有行车写入"计算, 停车哨兵写入不锁 U盘。
             locked = on and cw
             if locked and not DRIVE_LOCK["locked"]:
                 DRIVE_LOCK["since"] = time.time()
@@ -14217,7 +14348,7 @@ def thumb_file(fp, ss_t=1.0, kind="list", force=False):
     """抽指定秒数那一帧并缓存在数据盘, 返回 jpg 路径; 抽不出来返回 None。
     列表缩略图 (/thumb) 和飞书推送封面共用; kind=list/trigger 用于统计和清理。
     哨兵(SentryClips)的缩略图不再被车机写入让路: 哨兵录制期间允许解一帧,
-    保证飞书卡片和列表都有图; 仍然只解一帧、走缩略图缓存, 不碰车机 U 盘。
+    保证飞书卡片和列表都有图; 仍然只解一帧、走缩略图缓存, 不碰车机 U盘。
     force=True 可强制放行其它来源(测试/补图用)。"""
     out = thumb_cache_path(fp, ss_t)
     if not out:
@@ -14461,6 +14592,7 @@ RES_ENC_VER = "9"
 RES_DIR = os.environ.get("TSF_CACHE", os.path.join(RUNTIME_DIR, "cache")) + "/res-cache"
 # 10 秒预缓冲单独放系统盘, 体积小、可让外接盘空闲待机; 完整转码缓存仍走 RES_DIR。
 PREVIEW_DIR = os.environ.get("TSF_PREVIEW_CACHE", os.path.join(RUNTIME_DIR, "preview-cache"))
+APP_LOG_DIR = os.environ.get("TSF_APP_LOG_DIR", os.path.join(RUNTIME_DIR, "app-logs"))
 PREVIEW_QUOTA = 30 * 1024 * 1024 * 1024   # 预缓冲视频单独 30G; 缩略图另算, 不再挤占这个额度
 PREVIEW_TTL = 30 * 86400       # 预缓冲保留 30 天; 源视频被删则立即清对应缓存
 PREVIEW_ORPHAN_AGE = 7 * 86400 # 没有 .src 无法核对源文件的老缓存, 7 天后清掉
@@ -14668,34 +14800,34 @@ def preview_cleanup(force=False):
 
 
 # ---------- 归档滚动窗口 + 磁盘空间兜底 ----------
-# 车机 U 盘里的 RecentClips 本身就是"滚动缓冲": 只留最近约 1 小时, 更旧的由车机自己覆盖。
+# 车机 U盘里的 RecentClips 本身就是"滚动缓冲": 只留最近约 1 小时, 更旧的由车机自己覆盖。
 # 但盒子这边过去是每来一段就抄一份、永久留着, 而哨兵开着时车整夜不睡, 4 路约 140MB/分钟
 # (8.4GB/小时), 一晚上就能吃掉几十 GB —— 这才是盒子镜像被撑爆的真正原因。
 # 盒子副本不再按固定 60 分钟窗口滚动删除: 行车记录和哨兵/手动保存一样, 统一交给
 # 归档自动清理管理 (页面「保留天数」+「剩余低于水位」两条规则, 见 roll_archive_capacity /
 # archive_cleanup)。想恢复旧的定时滚动可设 TSF_RECENT_ROLL_MIN=60。
-# 车机 U 盘那份完全不碰 (同步脚本只读 U 盘, 靠 exFAT 解析器读, 从不删源文件);
+# 车机 U盘那份完全不碰 (同步脚本只读 U盘, 靠 exFAT 解析器读, 从不删源文件);
 # SentryClips / SavedClips 属于哨兵事件 + 用户主动保存的录像, 由下方 BOX_KEEP_DAYS /
-# BOX_MAX_GB 定期清理管理 (只删盒子归档副本, 车机 U 盘那份同样不碰)。
+# BOX_MAX_GB 定期清理管理 (只删盒子归档副本, 车机 U盘那份同样不碰)。
 RECENT_ROLL_MIN = int(os.environ.get("TSF_RECENT_ROLL_MIN", "0"))     # 定时滚动窗口(分钟), 默认 0=关闭, 改由归档自动清理统一管理
 FREE_MIN_MB = int(os.environ.get("TSF_FREE_MIN_MB", "4096"))          # 剩余低于此值开始兜底清理
 FREE_TARGET_MB = int(os.environ.get("TSF_FREE_TARGET_MB", "10240"))   # 兜底清理到恢复到该值为止
 RECENT_KEEP_MIN = int(os.environ.get("TSF_RECENT_KEEP_MIN", "60"))    # 兜底清理时最近 N 分钟必留
 # 盒子侧 SentryClips / SavedClips 定期清理 (方案B):
 # 哨兵开着时 4 路约 8.4GB/小时, 哨兵事件 + 手动保存的录像只增不删, 盘迟早被吃满。
-# 车机 U 盘那份永远不碰, 这里只清盒子归档副本。两个维度独立生效:
+# 车机 U盘那份永远不碰, 这里只清盒子归档副本。两个维度独立生效:
 #   1) 按天数: 只保留最新事件往前 N 天内的归档 (锚点是最新事件而不是当前时间,
 #      停车几天没新事件不会被误清空);
 #   2) 按体积: 单个分类超过 MAX_GB 就从最旧的开始删, 直到回到上限以内。
 #      teslacam.img 高水位约 170G, loop 盘 207.7G, 盒子归档预算约 12G/类比较安全。
 # 同步进行中的目录 (1 小时内有改动) 跳过, 非时间戳命名的目录一律不动。
-# 清掉的分类/事件会记入 /archive/.pruned 墓碑文件, 同步端读到就跳过 —— 否则车机 U 盘上
+# 清掉的分类/事件会记入 /archive/.pruned 墓碑文件, 同步端读到就跳过 —— 否则车机 U盘上
 # 还留着的旧事件会被当成新片段重抄回来, 形成 删除→重抄 的死循环 (和 RecentClips 同理)。
 BOX_KEEP_DAYS = int(os.environ.get("TSF_BOX_KEEP_DAYS", "0"))        # 旧方案B保留天数, 默认关闭; 保留天数统一走页面设置
 BOX_MAX_GB = int(os.environ.get("TSF_BOX_MAX_GB", "0"))              # 旧方案B单类体积上限, 默认关闭
 # 容量滚动策略 (默认主策略): 归档剩余低于页面设置 archive_low_water_pct() 时,
 # 从最旧的已归档事件开始删, 删到剩余 >= 水位+5% 为止 (留回差避免反复触发)。
-# 页面水位 0=关闭; 额度实时拉取。只删盒子归档副本, 车机 U 盘那份永远不碰。
+# 页面水位 0=关闭; 额度实时拉取。只删盒子归档副本, 车机 U盘那份永远不碰。
 PRUNED_FILE = os.path.join(ARCHIVE, ".pruned")                        # 墓碑: 每行 "分类/事件名", 同步端跳过
 
 
@@ -14738,7 +14870,7 @@ def _ev_dt(name):
 
 
 def roll_recent():
-    """盒子侧 RecentClips 按滚动窗口自动淘汰 (只删盒子归档, 不碰车机 U 盘)"""
+    """盒子侧 RecentClips 按滚动窗口自动淘汰 (只删盒子归档, 不碰车机 U盘)"""
     rd = os.path.join(ARCHIVE, "RecentClips")
     keep_min = int(os.environ.get("TSF_RECENT_ROLL_MIN") or recent_keep_min())
     if keep_min <= 0 or not os.path.isdir(rd):
@@ -14794,7 +14926,7 @@ def _tombstone(cat, ev):
 
 
 def roll_box():
-    """盒子侧 SentryClips / SavedClips 定期清理 (按天数 + 按体积), 只删盒子归档, 不碰车机 U 盘"""
+    """盒子侧 SentryClips / SavedClips 定期清理 (按天数 + 按体积), 只删盒子归档, 不碰车机 U盘"""
     n = 0
     for cat in ("SentryClips", "SavedClips"):
         base = os.path.join(ARCHIVE, cat)
@@ -15724,6 +15856,138 @@ APP_STATE_FILE = os.environ.get("TSF_APP_STATE", os.path.join(RUNTIME_DIR, "app-
 APP_QUEUE_MAX = 200
 APP_QUEUE_TTL = 7 * 86400
 _APPQ_LOCK = threading.Lock()
+
+# WebToApp「WebSocket 推送」服务端。轮询最小间隔被客户端写死为 5 分钟，
+# 这里用长连接补实时性；车机/盒子只维持 1~2 条手机连接，成本很低。
+_APP_WS_LOCK = threading.Lock()
+_APP_WS_CLIENTS = set()
+_APP_WS_MAX = 8
+_APP_WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+def _ws_frame(opcode, payload=b""):
+    """服务端 -> 客户端帧，不掩码。只用于小通知，不支持分片。"""
+    if isinstance(payload, str):
+        payload = payload.encode("utf-8")
+    n = len(payload)
+    first = bytes([0x80 | (opcode & 0x0F)])
+    if n < 126:
+        return first + bytes([n]) + payload
+    if n < 65536:
+        return first + bytes([126]) + struct.pack("!H", n) + payload
+    return first + bytes([127]) + struct.pack("!Q", n) + payload
+
+
+def _ws_read_exact(rfile, n):
+    data = b""
+    while len(data) < n:
+        chunk = rfile.read(n - len(data))
+        if not chunk:
+            raise EOFError("websocket closed")
+        data += chunk
+    return data
+
+
+def _ws_read_frame(rfile):
+    """读一帧客户端数据（客户端帧必须带 mask；测试客户端未掩码也兼容）。"""
+    head = _ws_read_exact(rfile, 2)
+    b1, b2 = head[0], head[1]
+    opcode = b1 & 0x0F
+    masked = bool(b2 & 0x80)
+    ln = b2 & 0x7F
+    if ln == 126:
+        ln = struct.unpack("!H", _ws_read_exact(rfile, 2))[0]
+    elif ln == 127:
+        ln = struct.unpack("!Q", _ws_read_exact(rfile, 8))[0]
+    if ln > 2 * 1024 * 1024:
+        raise ValueError("websocket frame too large")
+    mask = _ws_read_exact(rfile, 4) if masked else b""
+    payload = _ws_read_exact(rfile, ln) if ln else b""
+    if masked:
+        payload = bytes(v ^ mask[i & 3] for i, v in enumerate(payload))
+    return opcode, payload
+
+
+class _AppWSClient:
+    def __init__(self, conn):
+        self.conn = conn
+        self._lock = threading.Lock()
+        self.alive = True
+
+    def send_frame(self, opcode, payload=b""):
+        if not self.alive:
+            return False
+        try:
+            with self._lock:
+                self.conn.sendall(_ws_frame(opcode, payload))
+            return True
+        except Exception:
+            self.alive = False
+            return False
+
+    def send_json(self, obj):
+        return self.send_frame(0x1, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+
+    def close(self):
+        self.alive = False
+        try:
+            self.conn.close()
+        except Exception:
+            pass
+
+
+def _app_ws_broadcast(item):
+    """向已连接的 APP 推送一条通知；返回成功送达的客户端数。"""
+    with _APP_WS_LOCK:
+        clients = list(_APP_WS_CLIENTS)
+    if not clients:
+        return 0
+    sent = 0
+    for c in clients:
+        if c.send_json(item):
+            sent += 1
+        else:
+            with _APP_WS_LOCK:
+                _APP_WS_CLIENTS.discard(c)
+    return sent
+
+
+def _app_ws_active():
+    with _APP_WS_LOCK:
+        return len(_APP_WS_CLIENTS)
+
+
+def _app_ws_private_client(ip):
+    """免令牌模式只允许本机/内网/Tailscale 来源，公网直连不放行。
+
+    Tailscale Serve 会把连接反代成 127.0.0.1，所以这里 loopback 也算内网；
+    该模式必须由用户显式打开，且只应在 Tailscale 仅 tailnet 可访问时使用。
+    """
+    raw = str(ip or "").strip()
+    if raw.startswith("::ffff:"):
+        raw = raw[7:]
+    try:
+        addr = ipaddress.ip_address(raw)
+    except ValueError:
+        return False
+    # Tailscale IPv4 使用 100.64.0.0/10 (CGNAT 段), ipaddress.is_private 默认不认;
+    # 手机经 tailnet 直连盒子时来源就是 100.x, 这里显式放行。
+    if addr.version == 4 and int(addr) >= 0x64400000 and int(addr) <= 0x647FFFFF:
+        return True
+    return bool(addr.is_loopback or addr.is_private)
+
+
+def _app_ws_queue_drop(ids):
+    """已通过 WebSocket 实时送达的事件从待取队列删除，避免重连后重复弹。"""
+    want = {int(x) for x in (ids or []) if str(x).isdigit()}
+    if not want:
+        return
+    with _APPQ_LOCK:
+        q = _appq_load()
+        ev = [e for e in (q.get("events") or []) if int(e.get("id") or 0) not in want]
+        if len(ev) != len(q.get("events") or []):
+            q["events"] = ev
+            _appq_save(q)
 FEISHU_API = "https://open.feishu.cn/open-apis"
 _NC_DEFAULT = {
     "enabled": False, "mode": "dm", "webhook": "", "app_id": "", "app_secret": "",
@@ -15732,7 +15996,9 @@ _NC_DEFAULT = {
     # 巡检告警开关 (网页「推送」页里勾选; 不勾只写 watch.log, 不推飞书)
     "watch_svc": False, "watch_mem": True, "watch_mpp": True, "watch_lun": True, "watch_oom": True,
     # APP 通知: 独立于飞书的待取队列, 给 WebToApp/PWA 轮询
-    "app_enabled": False, "app_token": "",
+    "app_enabled": False, "app_token": "", "app_ws_open": False,
+    # 登录提醒: 网页登录成功后同时写 APP 队列; 飞书沿用上面的推送通道
+    "login_notify": True,
 }
 # 给 tsf-watch.sh 用的极简开关文件: 纯 KEY=0/1, shell 直接 source, 零解析开销
 WATCH_FLAGS_FILE = os.environ.get("TSF_WATCH_FLAGS", os.path.join(RUNTIME_DIR, "watch-flags.conf"))
@@ -16891,7 +17157,7 @@ def _appq_stats():
             "last": ev[-1] if ev else {}}
 
 
-def _appq_append(kind, title, body, url="", key=""):
+def _appq_append(kind, title, body, url="", key="", cat="", name=""):
     """写一条待取通知; 同一 key 只入队一次, 防止扫描/重试重复。"""
     conf = notify_conf()
     if not conf.get("app_enabled") or not str(conf.get("app_token") or "").strip():
@@ -16902,15 +17168,123 @@ def _appq_append(kind, title, body, url="", key=""):
             return True
         qid = int(q.get("next_id") or 1)
         q["next_id"] = qid + 1
-        q.setdefault("events", []).append({
+        event = {
             "id": qid, "ts": int(time.time()), "kind": str(kind or "event"),
             "title": str(title or "TSL哨兵云")[:120],
             "body": str(body or "")[:500],
             "url": str(url or "")[:500], "key": str(key or "")[:200],
-        })
+        }
+        if cat:
+            event["cat"] = str(cat)[:80]
+        if name:
+            event["name"] = str(name)[:160]
+        q.setdefault("events", []).append(event)
         if not _appq_save(q):
             return False
+    # 锁外推送，避免手机网络慢时把队列锁住。已实时送达就从队列移除；
+    # 没有 WebSocket 客户端时保留，轮询客户端仍能取到。
+    try:
+        sent = _app_ws_broadcast(event)
+    except Exception:
+        sent = 0
+    if sent:
+        _app_ws_queue_drop([qid])
     return True
+
+
+# ---------- 登录提醒: 网页登录成功 → 飞书 + APP ----------
+def _login_notice_ip(ip):
+    """来源 IP 只用于展示, 去掉控制字符并截断。"""
+    s = re.sub(r"[\x00-\x20\x7f]", "", str(ip or ""))
+    return s[:64] or "未知"
+
+
+def _login_notice_ua(ua):
+    """把 UA 归成手机能看懂的一行; 不把整段 UA 塞进通知。"""
+    raw = re.sub(r"\s+", " ", str(ua or "")).strip()
+    if not raw:
+        return "未知设备"
+    labels = []
+    for token, label in (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"),
+                         ("Windows", "Windows"), ("Macintosh", "macOS"), ("Linux", "Linux")):
+        if token.lower() in raw.lower():
+            labels.append(label)
+            break
+    for token, label in (("EdgiOS", "Edge"), ("Edg/", "Edge"), ("CriOS", "Chrome"),
+                         ("Chrome/", "Chrome"), ("FxiOS", "Firefox"), ("Firefox/", "Firefox"),
+                         ("Safari/", "Safari"), ("curl/", "curl")):
+        if token.lower() in raw.lower():
+            labels.append(label)
+            break
+    return " · ".join(labels) or raw[:120]
+
+
+def _feishu_login_card(when, ip, ua, method):
+    """登录提醒卡片; 不携带任何密码、令牌或接口地址。"""
+    fields = [("账号", AUTH_USER), ("时间", when), ("来源 IP", ip),
+              ("设备", ua), ("方式", method)]
+    els = [{"tag": "div", "fields": [
+        {"is_short": True, "text": {"tag": "lark_md", "content": "**%s**\n%s" % (k, v)}}
+        for k, v in fields]}]
+    link = str(notify_conf().get("public_url") or "").rstrip("/")
+    if link:
+        els.append({"tag": "action", "actions": [
+            {"tag": "button", "text": {"tag": "plain_text", "content": "打开 TSL哨兵云"},
+             "url": link + "/", "type": "primary"}]})
+    els.append({"tag": "note", "elements": [
+        {"tag": "plain_text", "content": "如非本人操作，请立即修改登录密码。"}]})
+    return {"config": {"wide_screen": True},
+            "header": {"template": "blue",
+                       "title": {"tag": "plain_text", "content": "🔐 TSL哨兵云登录提醒"}},
+            "elements": els}
+
+
+def _login_notice_send(ip="", ua="", method="网页登录"):
+    """写 APP 队列并推飞书; 所有失败只记日志, 绝不影响登录。"""
+    try:
+        conf = notify_conf()
+        if not bool(conf.get("login_notify", True)):
+            return False
+        ip = _login_notice_ip(ip)
+        ua_b = _login_notice_ua(ua)
+        when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        link = str(conf.get("public_url") or "").rstrip("/")
+        body = "账号 %s\n时间 %s\nIP %s\n设备 %s\n方式 %s" % (AUTH_USER, when, ip, ua_b, method)
+        key = "login/%s/%d" % (hashlib.md5(ip.encode()).hexdigest()[:10],
+                               int(time.time() // 30))
+        app_ok = _appq_append("login", "🔐 TSL哨兵云登录提醒", body,
+                              (link + "/") if link else "", key)
+        feishu_ok = False
+        if conf.get("enabled"):
+            card = _feishu_login_card(when, ip, ua_b, method)
+            hook = str(conf.get("webhook") or "").strip()
+            if _dm_ready(conf) and (conf.get("mode") != "group" or not hook):
+                _feishu_send_dm(conf, card)
+                feishu_ok = True
+            elif hook:
+                j = _post_json(hook, {"msg_type": "interactive", "card": card})
+                code = j.get("code", j.get("StatusCode", -1))
+                if code not in (0, None):
+                    raise RuntimeError("%s (code=%s)"
+                                       % (j.get("msg") or j.get("StatusMessage") or "发送失败", code))
+                feishu_ok = True
+        print("[LOGIN-NOTIFY] ip=%s app=%s feishu=%s"
+              % (ip, "yes" if app_ok else "no", "yes" if feishu_ok else "no"), flush=True)
+        return bool(app_ok or feishu_ok)
+    except Exception as ex:
+        print("[LOGIN-NOTIFY] failed: %s" % str(ex)[:180], flush=True)
+        return False
+
+
+def login_notice_async(ip="", ua="", method="网页登录"):
+    """登录响应先返回, 推送放后台线程, 飞书网络慢也不拖登录。"""
+    try:
+        if not bool(notify_conf().get("login_notify", True)):
+            return
+        threading.Thread(target=_login_notice_send, args=(ip, ua, method),
+                         name="tsf-login-notice", daemon=True).start()
+    except Exception as ex:
+        print("[LOGIN-NOTIFY] start failed: %s" % str(ex)[:160], flush=True)
 
 
 def _app_event_payload(cat, name):
@@ -16941,7 +17315,8 @@ def _app_event_payload(cat, name):
 
 def app_enqueue_event(cat, name, key=""):
     title, body, url = _app_event_payload(cat, name)
-    return _appq_append("sentry" if cat == "SentryClips" else "saved", title, body, url, key or (cat + "/" + name))
+    return _appq_append("sentry" if cat == "SentryClips" else "saved", title, body, url,
+                        key or (cat + "/" + name), cat=cat, name=name)
 
 
 def app_enqueue_test():
@@ -16956,6 +17331,24 @@ def app_enqueue_watch(msg):
     key = "watch/%s/%d" % (hashlib.md5(str(msg or "").encode()).hexdigest()[:10], int(time.time() // 600))
     return _appq_append("watch", "⚠️ TSL哨兵云巡检告警", str(msg or "")[:500],
                         (link + "/") if link else "", key)
+
+
+def app_poll_webtoapp(limit=5, peek=False):
+    """WebToApp 轮询格式：顶层 JSON 数组，每项只保留 title/body/url。
+    客户端没有 ack 接口，所以默认取走即出队；peek=1 仅用于调试。
+    返回 (items, latest, pending)。"""
+    with _APPQ_LOCK:
+        q = _appq_prune(_appq_load())
+        ev = list(q.get("events") or [])
+        take = ev[:max(1, min(int(limit or 5), 5))]
+        if not peek:
+            q["events"] = ev[len(take):]
+        _appq_save(q)
+    items = [{"id": int(e.get("id") or 0),
+              "title": str(e.get("title") or ""),
+              "body": str(e.get("body") or ""),
+              "url": str(e.get("url") or "")} for e in take]
+    return items, int(q.get("next_id") or 1) - 1, len(q.get("events") or [])
 
 
 def app_notifications(after=0, limit=50):
@@ -16978,6 +17371,137 @@ def app_ack(ids):
         q["events"] = [e for e in (q.get("events") or []) if int(e.get("id") or 0) not in want]
         _appq_save(q)
     return before - len(q.get("events") or [])
+
+
+def _app_net_up(name):
+    """轻量读网卡状态; tailscale0 的 operstate 常见为 unknown, 存在且非 down 即视为可用。"""
+    try:
+        with open("/sys/class/net/%s/operstate" % name) as f:
+            state = f.read().strip().lower()
+        return state not in ("down", "notpresent", "lowerlayerdown")
+    except OSError:
+        return False
+
+
+def _app_service_checks(live):
+    """给 APP 首页/设备页的轻量服务项, 不跑全量体检 (doctor 仍留给设备页按需拉)。"""
+    conf = notify_conf()
+    items = []
+
+    def add(name, ok, detail=""):
+        items.append({"name": name, "ok": bool(ok), "detail": str(detail or "")})
+
+    running = bool((live or {}).get("running"))
+    ago = (live or {}).get("ago")
+    add("哨兵监听", True, "服务在线")
+    add("最近同步", running and (ago is None or ago < 300),
+        "心跳 %s" % ("未知" if ago is None else "%ds" % int(ago)))
+    add("USB 设备", bool(usb_attached), "已连接" if usb_attached else "未连接")
+    add("归档", os.path.isdir(ARCHIVE), ARCHIVE if os.path.isdir(ARCHIVE) else "目录不可用")
+    add("通知", bool(conf.get("app_enabled") and str(conf.get("app_token") or "").strip()),
+        "APP 通道已开" if conf.get("app_enabled") else "APP 通道未开")
+    add("Wi-Fi", _app_net_up("wlp1s0"), "wlp1s0")
+    add("Tailscale", _app_net_up("tailscale0"), "tailscale0")
+    add("存储", storage_ready(), "可读" if storage_ready() else "未就绪")
+    ok = sum(1 for x in items if x["ok"])
+    return {"ok": ok, "total": len(items), "items": items}
+
+
+def _app_event_summary(cat, ev):
+    meta = ev.get("meta") if isinstance(ev.get("meta"), dict) else {}
+    vids = ev.get("videos") if isinstance(ev.get("videos"), list) else []
+    cams = []
+    for v in vids:
+        cam = str(v.get("cam") or "")
+        if cam and cam not in cams:
+            cams.append(cam)
+    return {
+        "cat": cat,
+        "name": str(ev.get("name") or ""),
+        "videos": len(vids),
+        "cams": cams,
+        "size": int(ev.get("size") or 0),
+        "meta": meta,
+        "first_video": (vids[0].get("url") if vids else ""),
+    }
+
+
+def app_log_save(body, remote=""):
+    """APP 主动上传的诊断日志: 只落本地, 不发外部; 返回可检索的短 id。"""
+    if not isinstance(body, dict):
+        return False, "参数错误", ""
+    logs = body.get("logs")
+    if not isinstance(logs, str):
+        return False, "logs 必须是文本", ""
+    logs = logs[:512 * 1024]
+    try:
+        conf = notify_conf()
+        tok = str(conf.get("app_token") or "")
+        if tok:
+            logs = logs.replace(tok, "<app_token>")
+        os.makedirs(APP_LOG_DIR, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime())
+        lid = stamp + "-" + secrets.token_hex(3)
+        rec = {
+            "id": lid,
+            "received": int(time.time()),
+            "remote": str(remote or "")[:120],
+            "app": str(body.get("app") or "")[:80],
+            "version": str(body.get("version") or "")[:40],
+            "device": str(body.get("device") or "")[:120],
+            "android": str(body.get("android") or "")[:80],
+            "size": len(logs),
+            "logs": logs,
+        }
+        fp = os.path.join(APP_LOG_DIR, lid + ".json")
+        with open(fp, "w", encoding="utf-8") as f:
+            json.dump(rec, f, ensure_ascii=False, indent=1)
+        try:
+            rows = [x for x in os.listdir(APP_LOG_DIR) if x.endswith(".json")]
+            rows.sort(reverse=True)
+            for old in rows[200:]:
+                os.unlink(os.path.join(APP_LOG_DIR, old))
+        except Exception:
+            pass
+        return True, "已保存", lid
+    except Exception as ex:
+        return False, "保存失败: %s" % ex, ""
+
+
+def app_overview():
+    """APP 首页一次拉齐: 同步/存储/CPU 温度/服务项 + 三类计数 + 最新哨兵摘要。"""
+    live = live_status()
+    events = list_events()
+    counts = {c: len(events.get(c) or []) for c in CATS}
+    latest = None
+    for ev in (events.get("SentryClips") or []):
+        latest = _app_event_summary("SentryClips", ev)
+        break
+    drive = {}
+    try:
+        _state = write_cat_state()
+        drive = {
+            "on": drive_lock_on(),
+            "locked": car_active_for_usb(),
+            "car_writing": car_writing(),
+            "sentry_writing": sentry_writing_only(),
+            "parked_recording": parked_recording(),
+            "attached": bool(usb_attached),
+            "driving": _state.get("driving"),
+            "recent": bool(_state.get("recent")),
+        }
+    except Exception:
+        drive = {"on": False, "locked": False, "attached": bool(usb_attached)}
+    return {
+        "ok": True,
+        "version": APP_VERSION,
+        "server_time": int(time.time()),
+        "live": live,
+        "drive": drive,
+        "counts": counts,
+        "latest_sentry": latest,
+        "services": _app_service_checks(live),
+    }
 
 
 def notify_push(cat, name, test=False, force_thumb=None):
@@ -17059,7 +17583,7 @@ def watch_alert_push(msg):
             _WATCH_ALERT_LAST["msg"] = msg
             return True, "已写入 APP 队列"
         return False, "推送未启用"
-    text = "⚠️ TeslaBox 巡检告警\n" + msg + "\n" + time.strftime("%Y-%m-%d %H:%M:%S")
+    text = "⚠️ tslbox 巡检告警\n" + msg + "\n" + time.strftime("%Y-%m-%d %H:%M:%S")
     hook = str(conf.get("webhook") or "").strip()
     use_dm = _dm_ready(conf) and (conf.get("mode") != "group" or not hook)
     try:
@@ -17324,9 +17848,12 @@ def notify_status():
         "watch_oom": bool(conf.get("watch_oom")),
         "app_enabled": bool(conf.get("app_enabled")),
         "app_token": str(conf.get("app_token") or ""),
+        "app_ws_open": bool(conf.get("app_ws_open")),
+        "app_ws_active": _app_ws_active(),
         "app_pending": app_stats.get("pending", 0),
         "app_latest": app_stats.get("latest", 0),
         "app_last": app_stats.get("last", {}),
+        "login_notify": bool(conf.get("login_notify", True)),
     }
 
 
@@ -17453,7 +17980,7 @@ _TRAN_PRIO = {"archive": False}
 
 
 def trans_priority_loop():
-    """归档永远第一: live-sync/网页管理 U 盘期间, 把正在跑的转码进程 SIGSTOP 挂起,
+    """归档永远第一: live-sync/网页管理 U盘期间, 把正在跑的转码进程 SIGSTOP 挂起,
     归档放锁后 SIGCONT 续跑。转码只用剩下来的 I/O/CPU, 不跟归档抢同一块盘。"""
     while True:
         try:
@@ -17483,7 +18010,7 @@ def trans_priority_loop():
 
 
 def _archive_first_wait(cancel=None, limit=600):
-    """归档永远第一位: live-sync 正在搬 U 盘(持共享锁)时, 转码先排队等它搬完。
+    """归档永远第一位: live-sync 正在搬 U盘(持共享锁)时, 转码先排队等它搬完。
     超过 limit 秒仍未放锁就放弃本次转码(返回 False), 避免播放端无限转圈。"""
     t0 = time.time()
     while usb_sync_busy():
@@ -17496,7 +18023,7 @@ def _archive_first_wait(cancel=None, limit=600):
 
 
 def _run_transcode_cmd(cmd, cancel=None, timeout=900, env=None):
-    """归档优先: 先等 live-sync 归档/网页管理 U 盘结束, 再开始转码。
+    """归档优先: 先等 live-sync 归档/网页管理 U盘结束, 再开始转码。
     行车记录写入期间并发压到 2 并钉 0-2 核; 停车哨兵/空闲用满 4 核。"""
     if not _archive_first_wait(cancel, min(600, timeout or 600)):
         return None
@@ -18010,7 +18537,7 @@ def prewarm_loop():
                 playing = bool(PLAYBACK_SESSIONS)
             with _VARIANT_JOBS_LOCK:
                 full_busy = any(k[2] == 0 for k in _VARIANT_JOBS)
-            # USBGUARD: 车机正在写 U 盘时后台预缓冲一律让路(归档与镜像同一块盘);
+            # USBGUARD: 车机正在写 U盘时后台预缓冲一律让路(归档与镜像同一块盘);
             # 哨兵告警/手动保存写入不打断预缓冲(停车状态, 写入量小)
             if (playing or MEDIA_ACTIVE[0] > 0 or USER_TRANS[0] > 0 or full_busy
                     or play_hold_active() or usb_sync_busy()
@@ -18113,7 +18640,7 @@ def night_hw_loop():
                 playing = bool(PLAYBACK_SESSIONS)
             with _VARIANT_JOBS_LOCK:
                 full_busy = any(k[2] == 0 for k in _VARIANT_JOBS)
-            # USBGUARD: 车机正在写 U 盘时硬解补档一律让路
+            # USBGUARD: 车机正在写 U盘时硬解补档一律让路
             if (playing or MEDIA_ACTIVE[0] > 0 or USER_TRANS[0] > 0 or full_busy
                     or play_hold_active() or PREWARM_PENDING or PREWARM.get("busy")
                     or usb_sync_busy() or car_active_for_background()):
@@ -20047,6 +20574,15 @@ def fail_check(ip, inc):
 LOGIN_HTML = """<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>__L_LOGIN__ · __L_BRAND__</title>
+<meta name="theme-color" content="#0d1219">
+<meta name="application-name" content="TSL哨兵云">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TSL哨兵云">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
@@ -20088,7 +20624,7 @@ button:active{background:#0ea472}
 # 只服务"连续播放"的第一版: 不支持任意拖动, 不做 HLS/CarPlay, 不碰单路和导出。
 COMPOSITE_LOCK = threading.Lock()
 COMPOSITE_STATE = {"proc": None, "started": 0.0}
-# 合成结果缓存在 eMMC (不碰车机写的那块 U 盘): 同一片段/同一画质第二次看直接给文件,
+# 合成结果缓存在 eMMC (不碰车机写的那块 U盘): 同一片段/同一画质第二次看直接给文件,
 # 省掉 6 路解码+合成, 首帧从 ~2.5s 降到几十毫秒, 也能正常拖动进度。
 COMP_CACHE_DIR = os.path.join(RUNTIME_DIR, ".compcache")
 COMP_CACHE_MAX = 60 * 1024 * 1024     # 只留最近几段, 超了删最旧的
@@ -20291,6 +20827,20 @@ class Handler(BaseHTTPRequestHandler):
             html = html.replace('<html lang="zh">', '<html lang="%s">' % lang)
         self._send(code, html.encode())
 
+    def _client_ip(self):
+        """反代/Cloudflare 后面取真实来源 IP; 直连时用 socket 地址。"""
+        for k in ("CF-Connecting-IP", "X-Real-IP"):
+            v = (self.headers.get(k) or "").strip()
+            if v:
+                return v
+        v = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        if v:
+            return v
+        return self.client_address[0] if self.client_address else ""
+
+    def _login_notify(self, method="网页登录"):
+        login_notice_async(self._client_ip(), self.headers.get("User-Agent") or "", method)
+
     def _do_login(self):
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
         try:
@@ -20306,6 +20856,7 @@ class Handler(BaseHTTPRequestHandler):
             fail_check(ip, False)
             with FAIL_LOCK:
                 FAILS.pop(ip, None)
+            self._login_notify("网页登录")
             exp = int(time.time()) + AUTH_TTL
             self.send_response(302)
             self.send_header("Location", nxt)
@@ -20327,13 +20878,152 @@ class Handler(BaseHTTPRequestHandler):
         return bool(conf.get("app_enabled") and expected and got
                     and hmac.compare_digest(got.encode(), expected.encode()))
 
+    def _app_ws_serve(self):
+        """给 WebToApp「WebSocket 推送」用的最小 RFC6455 服务端。
+
+        WebSocket 连接只在已启用 APP 通知且令牌正确时建立；连接建立后
+        服务端主动推送 title/body/url，手机端立即弹原生通知。
+        这里会打印 [APP-WS] 诊断日志（不打印令牌），方便定位手机端握手失败。
+        """
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        ip = self.client_address[0] if self.client_address else "?"
+        ua = (self.headers.get("User-Agent") or "")[:100].replace("\n", " ")
+        token = (q.get("token", [""])[0] or "").strip()
+        auth_mode = "query" if token else "none"
+        auth = (self.headers.get("Authorization") or "").strip()
+        if auth.lower().startswith("bearer "):
+            token = auth[7:].strip()
+            auth_mode = "header"
+        if not token:
+            token = (self.headers.get("X-TSF-App-Token") or "").strip()
+            if token:
+                auth_mode = "x-header"
+        conf = notify_conf()
+        allow_open = bool(conf.get("app_ws_open")) and _app_ws_private_client(ip)
+        if token:
+            token_ok = self._app_token_ok(token)
+        else:
+            token_ok = bool(allow_open and conf.get("app_enabled"))
+            if token_ok:
+                auth_mode = "open"
+        print("[APP-WS] attempt ip=%s auth=%s token=%s open=%s ua=%s"
+              % (ip, auth_mode, "yes" if token else "no",
+                 "yes" if allow_open else "no", ua), flush=True)
+        if not token_ok:
+            print("[APP-WS] reject ip=%s auth=%s code=401" % (ip, auth_mode), flush=True)
+            self._json({"ok": False, "msg": "APP 通知令牌无效"}, 401)
+            return
+
+        key = (self.headers.get("Sec-WebSocket-Key") or "").strip()
+        upgrade = (self.headers.get("Upgrade") or "").strip().lower()
+        if upgrade != "websocket" or not key:
+            print("[APP-WS] reject ip=%s auth=%s code=400 reason=not-upgrade"
+                  % (ip, auth_mode), flush=True)
+            self._json({"ok": False, "msg": "需要 WebSocket Upgrade"}, 400)
+            return
+        ver = (self.headers.get("Sec-WebSocket-Version") or "13").strip()
+        if ver != "13":
+            print("[APP-WS] reject ip=%s auth=%s code=426 reason=version-%s"
+                  % (ip, auth_mode, ver), flush=True)
+            self._json({"ok": False, "msg": "仅支持 WebSocket 13"}, 426)
+            return
+
+        with _APP_WS_LOCK:
+            if len(_APP_WS_CLIENTS) >= _APP_WS_MAX:
+                print("[APP-WS] reject ip=%s auth=%s code=503 reason=full"
+                      % (ip, auth_mode), flush=True)
+                self._json({"ok": False, "msg": "WebSocket 连接数已满"}, 503)
+                return
+
+        accept = base64.b64encode(
+            hashlib.sha1((key + _APP_WS_GUID).encode("ascii")).digest()
+        ).decode("ascii")
+        # 手动写 101：BaseHTTPRequestHandler 默认 protocol_version=HTTP/1.0，
+        # 而 WebSocket 客户端按 HTTP/1.1 握手；这里显式用 1.1，避免 OkHttp 拒绝。
+        self.wfile.write(
+            ("HTTP/1.1 101 Switching Protocols\r\n"
+             "Upgrade: websocket\r\n"
+             "Connection: Upgrade\r\n"
+             "Sec-WebSocket-Accept: %s\r\n\r\n" % accept).encode("ascii"))
+        try:
+            self.wfile.flush()
+        except Exception:
+            pass
+        self.close_connection = True
+        try:
+            self.connection.settimeout(90)   # 客户端每 30s 发 ping
+        except OSError:
+            pass
+
+        client = _AppWSClient(self.connection)
+        with _APP_WS_LOCK:
+            _APP_WS_CLIENTS.add(client)
+            active = len(_APP_WS_CLIENTS)
+        print("[APP-WS] connected ip=%s auth=%s active=%d"
+              % (ip, auth_mode, active), flush=True)
+        try:
+            client.send_json({"type": "hello", "ok": True,
+                              "app": "TSL哨兵云", "version": APP_VERSION})
+            # 连接瞬间先补发离线期间积压的通知；送达后才从队列移除。
+            items, _latest, _pending = app_poll_webtoapp(5, peek=True)
+            sent_ids = []
+            for item in items:
+                if not client.send_json(item):
+                    break
+                sent_ids.append(item.get("id"))
+            if sent_ids:
+                app_ack(sent_ids)
+            while client.alive:
+                try:
+                    opcode, payload = _ws_read_frame(self.rfile)
+                except (socket.timeout, TimeoutError):
+                    break
+                if opcode == 0x8:             # close
+                    client.send_frame(0x8, payload)
+                    break
+                if opcode == 0x9:             # ping
+                    client.send_frame(0xA, payload)
+                    continue
+                if opcode == 0xA:
+                    continue
+                if opcode == 0x1 and payload:
+                    try:
+                        j = json.loads(payload.decode("utf-8", "replace"))
+                    except Exception:
+                        j = None
+                    if isinstance(j, dict) and str(j.get("type") or "").lower() == "ping":
+                        client.send_json({"type": "pong", "ts": int(time.time() * 1000)})
+        except (EOFError, ConnectionResetError, BrokenPipeError, OSError, ValueError):
+            pass
+        finally:
+            with _APP_WS_LOCK:
+                _APP_WS_CLIENTS.discard(client)
+                active = len(_APP_WS_CLIENTS)
+            client.close()
+            print("[APP-WS] disconnected ip=%s active=%d" % (ip, active), flush=True)
+
     def _gate(self):
         """未登录: 页面跳登录页, 媒体/接口直接 401。返回 True 表示可继续"""
         if not AUTH_ON:
             return True
         p = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
-        if p in ("/login", "/logout", "/api/brand/logo"):
+        if p in ("/login", "/logout", "/api/brand/logo", "/manifest.webmanifest",
+                 "/icon-192.png", "/icon-512.png", "/favicon.ico", "/sw.js"):
             return True
+        # 原生 APP 只读直连: 用 notify.json 里的独立令牌, 不要求网页登录 cookie。
+        # 仅放行只读事件/状态/缩略图/媒体, 设置、OTA、售后等写接口仍然必须登录。
+        app_token = (self.headers.get("X-TSF-App-Token") or "").strip()
+        if not app_token:
+            # 兼容 libVLC 等原生播放器: 某些 Android 版本不会透传自定义请求头, 允许仅对只读媒体/接口用 query token。
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            app_token = (q.get("token", [""])[0] or "").strip()
+        if app_token and (p in ("/api/events", "/api/events_meta", "/api/live",
+                                "/api/live/status", "/api/drive_lock", "/api/doctor",
+                                "/api/ovthumb", "/api/variant_state",
+                                "/api/composite/stream") or p.startswith("/thumb/")
+                          or p.startswith("/media/")):
+            if self._app_token_ok(app_token):
+                return True
         if self._authed():
             return True
         if p in ("/", "/index.html") or "text/html" in (self.headers.get("Accept") or ""):
@@ -20773,7 +21463,47 @@ class Handler(BaseHTTPRequestHandler):
                 if COMPOSITE_STATE.get("proc") is proc:
                     COMPOSITE_STATE["proc"] = None
 
+
+    def _proxy_settings(self):
+        """同源代理到本机 Go 设置网关 (只暴露 /api/app/settings 前缀)。"""
+        n = int(self.headers.get("Content-Length") or 0)
+        body = None
+        if self.command in ("POST", "PUT", "PATCH", "DELETE") and n:
+            body = self.rfile.read(min(n, 2 * 1024 * 1024))
+        headers = {}
+        for k in ("Authorization", "Content-Type", "Content-Length", "Accept", "User-Agent"):
+            v = self.headers.get(k)
+            if v:
+                headers[k] = v
+        conn = None
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", 8097, timeout=40)
+            conn.request(self.command, self.path, body=body, headers=headers)
+            resp = conn.getresponse()
+            data = resp.read()
+            self.send_response(resp.status)
+            self.send_header("Content-Type", resp.getheader("Content-Type") or "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(data)
+        except (OSError, http.client.HTTPException) as e:
+            data = json.dumps({"ok": False, "msg": "设置网关不可用: " + str(e)}, ensure_ascii=False).encode()
+            self.send_response(503)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+        finally:
+            if conn is not None:
+                conn.close()
+
     def do_GET(self):
+        if urllib.parse.urlsplit(self.path).path.startswith("/api/app/settings"):
+            self._proxy_settings()
+            return
         path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         if path == "/login":
             if not AUTH_ON:
@@ -20802,6 +21532,48 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/manifest.webmanifest":
+            body = json.dumps(pwa_manifest(), ensure_ascii=False).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/manifest+json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-cache, must-revalidate")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path in ("/icon-192.png", "/icon-512.png", "/favicon.ico"):
+            size = 512 if path == "/icon-512.png" else (192 if path == "/icon-192.png" else 64)
+            data, ct = pwa_icon_bytes(size)
+            self.send_response(200)
+            self.send_header("Content-Type", ct)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if path == "/sw.js":
+            body = PWA_SW_JS.replace("__APP_VER__", APP_VERSION).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-cache, must-revalidate")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path == "/api/app/poll":
+            # WebToApp「轮询通知」专用：裸数组 + 取走即出队；不要求登录 cookie。
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if not self._app_token_ok(q.get("token", [""])[0]):
+                self._json({"ok": False, "msg": "APP 通知令牌无效"}, 401)
+                return
+            peek = q.get("peek", ["0"])[0] in ("1", "true", "yes")
+            items, latest, pending = app_poll_webtoapp(5, peek)
+            self._json(items)
+            return
+        if path == "/api/app/ws":
+            # WebToApp「WebSocket 推送」专用：长连接 + 服务端主动推。
+            self._app_ws_serve()
+            return
         if path == "/api/app/notifications":
             # APP 轮询: 用 notify.json 里的独立令牌鉴权, 不要求登录 cookie。
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
@@ -20817,6 +21589,52 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError):
                 limit = 50
             self._json(app_notifications(after, limit))
+            return
+        if path == "/api/app/prepare":
+            # APP 画质准备: 只把目标档排进后台转码队列, 不阻塞播放器打开。
+            token = (self.headers.get("X-TSF-App-Token") or "").strip()
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if not token:
+                token = (q.get("token", [""])[0] or "").strip()
+            if not self._app_token_ok(token):
+                self._json({"ok": False, "msg": "APP 通知令牌无效"}, 401)
+                return
+            u = (q.get("u", [""])[0] or "").strip()
+            qv = (q.get("q", ["480p"])[0] or "").strip()
+            m = re.match(r"^/media/([\w-]+)/([\w\-. ]+)/([\w\-. ]+)$", u.split("?", 1)[0])
+            if not m or qv not in RES_SCALE:
+                self._json({"ok": False, "msg": "画质或路径无效"}, 400)
+                return
+            fp = safe_media_path(m.group(1), m.group(2), m.group(3))
+            if not fp:
+                self._json({"ok": False, "msg": "文件不存在"}, 404)
+                return
+            if qv == "orig":
+                self._json({"ok": True, "full": True, "queued": False})
+                return
+            full = _variant_ready(fp, qv)
+            if not full:
+                if car_active_for_background() or usb_sync_busy():
+                    self._json({"ok": True, "full": False, "queued": False,
+                                "blocked": "car_writing",
+                                "msg": "车机正在写入，转码已让路"})
+                    return
+                spawn_variant(fp, qv, urgent=True)
+            self._json({"ok": True, "full": bool(full), "queued": not bool(full)})
+            return
+        if path == "/api/app/overview":
+            # APP 首页聚合接口: 必须带 APP 令牌, 不依赖网页登录 cookie。
+            token = (self.headers.get("X-TSF-App-Token") or "").strip()
+            if not token:
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                token = (q.get("token", [""])[0] or "").strip()
+            if not self._app_token_ok(token):
+                self._json({"ok": False, "msg": "APP 通知令牌无效"}, 401)
+                return
+            try:
+                self._json(app_overview())
+            except Exception as ex:
+                self._json({"ok": False, "msg": "聚合状态失败: %s" % str(ex)[:120]}, 500)
             return
         if not self._gate():
             return
@@ -21762,6 +22580,9 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def do_POST(self):
+        if urllib.parse.urlsplit(self.path).path.startswith("/api/app/settings"):
+            self._proxy_settings()
+            return
         p = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         if p == "/login" and AUTH_ON:
             self._do_login()
@@ -21778,6 +22599,18 @@ class Handler(BaseHTTPRequestHandler):
                 msg = ""
             ok, info = watch_alert_push(msg)
             self._json({"ok": ok, "info": info})
+            return
+        if p == "/api/app/log":
+            tok = (self.headers.get("X-TSF-App-Token") or "").strip()
+            if not self._app_token_ok(tok):
+                self._json({"ok": False, "msg": "APP 令牌无效"}, 401)
+                return
+            body = self._read_json(limit=768 * 1024)
+            if body == "TOOBIG":
+                self._json({"ok": False, "msg": "日志过大"}, 413)
+                return
+            ok, msg, lid = app_log_save(body, self.client_address[0] if self.client_address else "")
+            self._json({"ok": ok, "msg": msg, "id": lid}, 200 if ok else 400)
             return
         if p == "/api/app/notifications/ack":
             # APP 已读回执: 也只用 APP 令牌, 不走浏览器登录。
@@ -22068,7 +22901,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             patch = {}
             for k in ("enabled", "saved", "watch_svc", "watch_mem", "watch_mpp",
-                      "watch_lun", "watch_oom", "app_enabled"):
+                      "watch_lun", "watch_oom", "app_enabled", "app_ws_open", "login_notify"):
                 if k in body:
                     patch[k] = bool(body.get(k))
             for k in ("mode", "media", "quality", "webhook", "app_id", "receive_id",
@@ -22826,7 +23659,7 @@ if __name__ == "__main__":
     except OSError:
         pass
     # 启动自愈: 若上次退出时镜像仍处于管理挂载状态, 恢复导出。
-    # 短暂重试拿锁, 避免与正在进行的归档/同步互相拆台; 拿不到就完全不碰 U 盘。
+    # 短暂重试拿锁, 避免与正在进行的归档/同步互相拆台; 拿不到就完全不碰 U盘。
     for _ in range(6):
         if _acquire_usb_flock():
             break
